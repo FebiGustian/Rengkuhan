@@ -14,6 +14,7 @@ class DetailRab extends Model
 
     protected $fillable = [
         'ID_RAB',
+        'ID_Akun',
         'Nama_Kebutuhan',
         'Harga_Satuan',
         'Kuantitas',
@@ -34,6 +35,15 @@ class DetailRab extends Model
             Rab::class,
             'ID_RAB',
             'ID_RAB'
+        );
+    }
+
+    public function coa(): BelongsTo
+    {
+        return $this->belongsTo(
+            Coa::class,
+            'ID_Akun',
+            'ID_Akun'
         );
     }
 }

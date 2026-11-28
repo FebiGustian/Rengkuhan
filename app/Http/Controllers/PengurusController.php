@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Coa;
 use App\Models\Kegiatan;
 use App\Models\Mandala;
 use App\Models\Pendaftaran;
@@ -57,7 +58,7 @@ class PengurusController extends Controller
     // 2. KELOLA KEGIATAN FIGMA
     public function kelolaKegiatan(Request $request)
     {
-        $query = Kegiatan::withCount('pendaftaran')->with('mandala');
+        $query = Kegiatan::withCount('pendaftaran')->with(['mandala', 'rab.detailRab.coa']);
 
         if ($request->filled('search')) {
             $query->where('Nama_Kegiatan', 'like', '%' . $request->search . '%');
@@ -141,6 +142,64 @@ class PengurusController extends Controller
             ->with('success', 'Kegiatan baru berhasil dipublikasikan!');
     }
 
+    // FORM EDIT KEGIATAN
+    public function formEditKegiatan(int $id)
+    {
+        $kegiatan = Kegiatan::findOrFail($id);
+
+        return view('pengurus.edit-kegiatan', [
+            'kegiatan' => $kegiatan,
+            'nama' => session('auth_name'),
+        ]);
+    }
+
+    // UPDATE KEGIATAN
+    public function updateKegiatan(Request $request, int $id)
+    {
+        $kegiatan = Kegiatan::findOrFail($id);
+
+        $validated = $request->validate([
+            'nama_kegiatan' => 'required|string|max:150',
+            'kategori' => 'required|string|max:50',
+            'tanggal_kegiatan' => 'required|date',
+            'waktu' => 'nullable|string|max:50',
+            'lokasi' => 'required|string|max:100',
+            'penyelenggara' => 'nullable|string|max:100',
+            'kuota' => 'required|integer|min:1|max:1000',
+            'biaya' => 'required|numeric|min:0',
+            'deskripsi' => 'nullable|string',
+            'tujuan' => 'nullable|string',
+            'aktivitas' => 'nullable|string',
+            'persyaratan' => 'nullable|string',
+            'perlengkapan' => 'nullable|string',
+            'foto_kegiatan' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+        ]);
+
+        if ($request->hasFile('foto_kegiatan')) {
+            $fotoPath = $request->file('foto_kegiatan')->store('kegiatan', 'public');
+            $kegiatan->Foto_Kegiatan = $fotoPath;
+        }
+
+        $kegiatan->update([
+            'Nama_Kegiatan' => $validated['nama_kegiatan'],
+            'Kategori' => $validated['kategori'],
+            'Tanggal_Kegiatan' => $validated['tanggal_kegiatan'],
+            'Waktu' => $validated['waktu'] ?? '09.00 - 12.00 WIB',
+            'Lokasi' => $validated['lokasi'],
+            'Penyelenggara' => $validated['penyelenggara'] ?? 'Ranah Rengkuh',
+            'Kuota' => $validated['kuota'],
+            'Biaya' => $validated['biaya'],
+            'Deskripsi' => $validated['deskripsi'] ?? null,
+            'Tujuan' => $validated['tujuan'] ?? null,
+            'Aktivitas' => $validated['aktivitas'] ?? null,
+            'Persyaratan' => $validated['persyaratan'] ?? null,
+            'Perlengkapan' => $validated['perlengkapan'] ?? null,
+        ]);
+
+        return redirect()->route('pengurus.kegiatan.index')
+            ->with('success', 'Kegiatan berhasil diperbarui!');
+    }
+
     // 4. KELOLA VOLUNTEER FIGMA
     public function kelolaVolunteer(Request $request)
     {
@@ -168,15 +227,53 @@ class PengurusController extends Controller
         ]);
     }
 
-    // 5. LAPORAN PENDAFTAR FIGMA
+    // 5. LAPORAN PENDAFTAR FIGMA (DENGAN FILTER KEGIATAN, NAMA VOLUNTEER & TANGGAL + CETAK PDF)
     public function laporanPendaftar(Request $request)
     {
-        $pendaftaranList = Pendaftaran::with(['volunteer', 'kegiatan', 'pembayaran'])
-            ->orderBy('Tanggal_Pendaftaran', 'desc')
-            ->get();
+        $kegiatanList = Kegiatan::orderBy('Tanggal_Kegiatan', 'desc')->get();
+
+        $query = Pendaftaran::with(['volunteer', 'kegiatan', 'pembayaran']);
+
+        if ($request->filled('nama_volunteer')) {
+            $query->whereHas('volunteer', function ($q) use ($request) {
+                $q->where('Nama', 'like', '%' . $request->nama_volunteer . '%')
+                  ->orWhere('Email', 'like', '%' . $request->nama_volunteer . '%');
+            });
+        }
+
+        if ($request->filled('kegiatan_id') && $request->kegiatan_id !== 'all') {
+            $query->where('ID_Kegiatan', $request->kegiatan_id);
+        }
+
+        if ($request->filled('start_date')) {
+            $query->where('Tanggal_Pendaftaran', '>=', $request->start_date);
+        }
+
+        if ($request->filled('end_date')) {
+            $query->where('Tanggal_Pendaftaran', '<=', $request->end_date);
+        }
+
+        $pendaftaranList = $query->orderBy('Tanggal_Pendaftaran', 'desc')->get();
+
+        // Mode Cetak PDF (Print View)
+        if ($request->has('print')) {
+            return view('pengurus.laporan-pendaftar-pdf', [
+                'pendaftaranList' => $pendaftaranList,
+                'nama' => session('auth_name'),
+                'kegiatanTerpilih' => $request->filled('kegiatan_id') && $request->kegiatan_id !== 'all' ? Kegiatan::find($request->kegiatan_id) : null,
+                'namaVolunteer' => $request->nama_volunteer,
+                'startDate' => $request->start_date,
+                'endDate' => $request->end_date,
+            ]);
+        }
 
         return view('pengurus.laporan-pendaftar', [
             'pendaftaranList' => $pendaftaranList,
+            'kegiatanList' => $kegiatanList,
+            'selectedKegiatan' => $request->kegiatan_id,
+            'namaVolunteer' => $request->nama_volunteer,
+            'startDate' => $request->start_date,
+            'endDate' => $request->end_date,
             'nama' => session('auth_name'),
         ]);
     }
@@ -192,12 +289,30 @@ class PengurusController extends Controller
         ]);
     }
 
-    // 6. REKAP PEMBAYARAN FIGMA
+    // 6. REKAP PEMBAYARAN FIGMA (DENGAN FILTER STATUS, METODE & CARI)
     public function rekapPembayaran(Request $request)
     {
-        $pembayaranList = Pembayaran::with(['pendaftaran.volunteer', 'pendaftaran.kegiatan'])
-            ->orderBy('ID_Pembayaran', 'desc')
-            ->get();
+        $query = Pembayaran::with(['pendaftaran.volunteer', 'pendaftaran.kegiatan']);
+
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->whereHas('pendaftaran.volunteer', function ($v) use ($request) {
+                    $v->where('Nama', 'like', '%' . $request->search . '%');
+                })->orWhereHas('pendaftaran.kegiatan', function ($k) use ($request) {
+                    $k->where('Nama_Kegiatan', 'like', '%' . $request->search . '%');
+                });
+            });
+        }
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('Status', $request->status);
+        }
+
+        if ($request->filled('metode') && $request->metode !== 'all') {
+            $query->where('Metode_Pembayaran', $request->metode);
+        }
+
+        $pembayaranList = $query->orderBy('ID_Pembayaran', 'desc')->get();
 
         $totalDiterima = Pembayaran::where('Status', 'Lunas')->sum('Nominal');
         $totalMenunggu = Pembayaran::where('Status', '!=', 'Lunas')->sum('Nominal');
@@ -207,32 +322,76 @@ class PengurusController extends Controller
             'totalDiterima' => $totalDiterima,
             'totalMenunggu' => $totalMenunggu,
             'nama' => session('auth_name'),
+            'filterSearch' => $request->search,
+            'filterStatus' => $request->status,
+            'filterMetode' => $request->metode,
         ]);
     }
 
-    // 7. GENERATE RAB DENGAN AI (FIGMA)
+    // 7. GENERATE RAB DENGAN AI (TERINTEGRASI COA)
     public function generateRabAi(Request $request)
     {
-        $kegiatanList = Kegiatan::with('rab.detailRab')->orderBy('Tanggal_Kegiatan', 'desc')->get();
+        $kegiatanList = Kegiatan::with('rab.detailRab.coa')->orderBy('Tanggal_Kegiatan', 'desc')->get();
         $selectedKegiatanId = $request->query('kegiatan_id', $kegiatanList->first()->ID_Kegiatan ?? null);
-        $kegiatan = $selectedKegiatanId ? Kegiatan::with('rab.detailRab')->find($selectedKegiatanId) : null;
+        $kegiatan = $selectedKegiatanId ? Kegiatan::with('rab.detailRab.coa')->find($selectedKegiatanId) : null;
+        $coaList = Coa::orderBy('ID_Akun', 'asc')->get();
+
+        // Dapatkan akun default untuk kategori
+        $coaKonsumsi = Coa::where('Nama_Akun', 'like', '%Konsumsi%')->first() ?? $coaList->first();
+        $coaTransport = Coa::where('Nama_Akun', 'like', '%Transport%')->first() ?? $coaList->first();
+        $coaOperasional = Coa::where('Nama_Akun', 'like', '%Kas%')->orWhere('Jenis_Akun', 'like', '%Beban%')->first() ?? $coaList->first();
 
         $rekomendasi = null;
         if ($request->isMethod('post') && $kegiatan) {
-            // Simulasi AI Generator RAB yang cerdas berdasarkan kuota & kebutuhan
             $kuota = $kegiatan->Kuota ?? 20;
             $rekomendasi = [
-                ['kebutuhan' => 'Konsumsi & Snack Volunteer (' . $kuota . ' pax)', 'harga' => 25000, 'qty' => $kuota, 'total' => 25000 * $kuota],
-                ['kebutuhan' => 'Paket Modul & Lembar Kerja Siswa', 'harga' => 15000, 'qty' => $kuota * 2, 'total' => 15000 * $kuota * 2],
-                ['kebutuhan' => 'Alat Tulis & Crayon Mewarnai', 'harga' => 12000, 'qty' => $kuota, 'total' => 12000 * $kuota],
-                ['kebutuhan' => 'Sewa Kendaraan & Transport Operasional', 'harga' => 350000, 'qty' => 1, 'total' => 350000],
-                ['kebutuhan' => 'Kotak P3K & Sanitasi Kegiatan', 'harga' => 75000, 'qty' => 1, 'total' => 75000],
+                [
+                    'kebutuhan' => 'Konsumsi & Snack Volunteer (' . $kuota . ' pax)',
+                    'id_akun' => $coaKonsumsi->ID_Akun ?? null,
+                    'nama_akun' => $coaKonsumsi->Nama_Akun ?? 'Beban Operasional',
+                    'harga' => 25000,
+                    'qty' => $kuota,
+                    'total' => 25000 * $kuota
+                ],
+                [
+                    'kebutuhan' => 'Paket Modul & Lembar Kerja Siswa',
+                    'id_akun' => $coaOperasional->ID_Akun ?? null,
+                    'nama_akun' => $coaOperasional->Nama_Akun ?? 'Beban Operasional',
+                    'harga' => 15000,
+                    'qty' => $kuota * 2,
+                    'total' => 15000 * $kuota * 2
+                ],
+                [
+                    'kebutuhan' => 'Alat Tulis & Crayon Mewarnai',
+                    'id_akun' => $coaOperasional->ID_Akun ?? null,
+                    'nama_akun' => $coaOperasional->Nama_Akun ?? 'Beban Operasional',
+                    'harga' => 12000,
+                    'qty' => $kuota,
+                    'total' => 12000 * $kuota
+                ],
+                [
+                    'kebutuhan' => 'Sewa Kendaraan & Transport Operasional',
+                    'id_akun' => $coaTransport->ID_Akun ?? null,
+                    'nama_akun' => $coaTransport->Nama_Akun ?? 'Beban Transportasi',
+                    'harga' => 350000,
+                    'qty' => 1,
+                    'total' => 350000
+                ],
+                [
+                    'kebutuhan' => 'Kotak P3K & Sanitasi Kegiatan',
+                    'id_akun' => $coaKonsumsi->ID_Akun ?? null,
+                    'nama_akun' => $coaKonsumsi->Nama_Akun ?? 'Beban Operasional',
+                    'harga' => 75000,
+                    'qty' => 1,
+                    'total' => 75000
+                ],
             ];
         }
 
         return view('pengurus.generate-rab-ai', [
             'kegiatanList' => $kegiatanList,
             'kegiatan' => $kegiatan,
+            'coaList' => $coaList,
             'rekomendasi' => $rekomendasi,
             'nama' => session('auth_name'),
         ]);
@@ -248,6 +407,7 @@ class PengurusController extends Controller
         foreach ($items as $item) {
             DetailRab::create([
                 'ID_RAB' => $rab->ID_RAB,
+                'ID_Akun' => $item['id_akun'] ?? null,
                 'Nama_Kebutuhan' => $item['kebutuhan'],
                 'Harga_Satuan' => $item['harga'],
                 'Kuantitas' => $item['qty'],
@@ -255,7 +415,43 @@ class PengurusController extends Controller
         }
 
         return redirect()->route('pengurus.kegiatan.index')
-            ->with('success', 'RAB hasil rekomendasi AI berhasil disimpan ke kegiatan!');
+            ->with('success', 'RAB terintegrasi akun COA berhasil disimpan ke kegiatan!');
+    }
+
+    // 8. MANAJEMEN COA (CHART OF ACCOUNTS) - HALAMAN BARU MANDALA
+    public function indexCoa()
+    {
+        $coaList = Coa::withCount('jurnalUmum')->orderBy('ID_Akun', 'asc')->get();
+
+        return view('pengurus.coa-index', [
+            'coaList' => $coaList,
+            'nama' => session('auth_name'),
+        ]);
+    }
+
+    public function storeCoa(Request $request)
+    {
+        $validated = $request->validate([
+            'nama_akun' => 'required|string|max:100',
+            'jenis_akun' => 'required|string|max:50',
+            'posisi' => 'required|in:Debit,Kredit',
+        ]);
+
+        Coa::create([
+            'Nama_Akun' => $validated['nama_akun'],
+            'Jenis_Akun' => $validated['jenis_akun'],
+            'Posisi' => $validated['posisi'],
+        ]);
+
+        return back()->with('success', 'Akun COA baru berhasil ditambahkan!');
+    }
+
+    public function destroyCoa(int $id)
+    {
+        $coa = Coa::findOrFail($id);
+        $coa->delete();
+
+        return back()->with('success', 'Akun COA berhasil dihapus.');
     }
 
     public function verifikasiPembayaran(Request $request, int $idPembayaran)
@@ -274,5 +470,57 @@ class PengurusController extends Controller
         $kegiatan->delete();
 
         return back()->with('success', 'Kegiatan berhasil dihapus.');
+    }
+
+    // 9. PROFIL & EDIT AKUN MANDALA
+    public function profilMandala()
+    {
+        $mandalaId = session('auth_id');
+        $mandala = Mandala::findOrFail($mandalaId);
+
+        return view('pengurus.profil', [
+            'mandala' => $mandala,
+            'nama' => session('auth_name'),
+        ]);
+    }
+
+    public function updateProfilMandala(Request $request)
+    {
+        $mandalaId = session('auth_id');
+        $mandala = Mandala::findOrFail($mandalaId);
+
+        $validated = $request->validate([
+            'nama' => 'required|string|max:100',
+            'email' => 'required|email|max:150|unique:mandala,Email,' . $mandalaId . ',ID_Mandala',
+            'no_telpon' => 'required|string|max:20',
+            'jabatan' => 'required|string|max:100',
+            'password' => 'nullable|string|min:8|confirmed',
+        ], [
+            'nama.required' => 'Nama wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.unique' => 'Email sudah digunakan oleh pengurus lain.',
+            'no_telpon.required' => 'Nomor WhatsApp / telepon wajib diisi.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
+        ]);
+
+        $mandala->Nama = $validated['nama'];
+        $mandala->Email = $validated['email'];
+        $mandala->No_Telpon = $validated['no_telpon'];
+        $mandala->Jabatan = $validated['jabatan'];
+
+        if (!empty($validated['password'])) {
+            $mandala->Password = Hash::make($validated['password']);
+        }
+
+        $mandala->save();
+
+        session([
+            'auth_name' => $mandala->Nama,
+            'auth_email' => $mandala->Email,
+            'auth_jabatan' => $mandala->Jabatan,
+        ]);
+
+        return back()->with('success', 'Profil dan akun Mandala kamu berhasil diperbarui!');
     }
 }

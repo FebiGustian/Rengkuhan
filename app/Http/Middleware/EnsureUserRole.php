@@ -18,20 +18,15 @@ class EnsureUserRole
     {
         $authId = session('auth_id');
         $authRole = session('auth_role');
-        $authJabatan = session('auth_jabatan');
 
         if (!$authId || !$authRole) {
             return redirect('/login/' . ($requiredRole === 'volunteer' ? 'volunteer' : 'mandala'))
                 ->with('error', 'Silakan masuk terlebih dahulu untuk mengakses halaman ini.');
         }
 
-        if ($requiredRole === 'admin') {
-            if ($authRole !== 'mandala' || $authJabatan !== 'Administrator') {
-                abort(403, 'Akses khusus Administrator.');
-            }
-        } elseif ($requiredRole === 'pengurus' || $requiredRole === 'mandala') {
+        if ($requiredRole === 'mandala' || $requiredRole === 'pengurus' || $requiredRole === 'admin') {
             if ($authRole !== 'mandala') {
-                abort(403, 'Akses khusus Pengurus Ranah Rengkuh.');
+                abort(403, 'Akses khusus Mandala.');
             }
         } elseif ($requiredRole === 'volunteer') {
             if ($authRole !== 'volunteer') {

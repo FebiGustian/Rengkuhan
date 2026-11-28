@@ -127,7 +127,7 @@
 </head>
 <body>
     <div class="container">
-        <div class="logo">RANAH RENGKUH</div>
+        <div class="logo">AKSIARA</div>
 
         <h1>Buat Akun {{ $roleLabel }}</h1>
         <p class="subtitle">Daftarkan dirimu dan mulai bergabung bersama kami.</p>
@@ -138,7 +138,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ url('/register/volunteer') }}">
+        <form method="POST" action="{{ $role === 'mandala' ? url('/register/mandala') : url('/register/volunteer') }}">
             @csrf
 
             <div class="form-group">
@@ -158,12 +158,22 @@
             </div>
 
             <div class="form-group">
-                <label for="no_telpon">Nomor Telepon</label>
+                <label for="no_telpon">Nomor Telepon / WhatsApp</label>
                 <input type="tel" id="no_telpon" name="no_telpon"
                     value="{{ old('no_telpon') }}" placeholder="08xxxxxxxxxx"
                     required>
                 @error('no_telpon') <p class="error">{{ $message }}</p> @enderror
             </div>
+
+            @if($role === 'mandala')
+                <div class="form-group">
+                    <label for="jabatan">Jabatan / Divisi</label>
+                    <input type="text" id="jabatan" name="jabatan"
+                        value="{{ old('jabatan', 'Pengurus Program') }}" placeholder="Contoh: Koordinator Lapangan"
+                        required>
+                    @error('jabatan') <p class="error">{{ $message }}</p> @enderror
+                </div>
+            @endif
 
             <div class="form-group">
                 <label for="password">Password</label>
@@ -184,7 +194,7 @@
 
         <div class="footer">
             Sudah punya akun?
-            <a href="{{ url('/login/volunteer') }}">Login di sini</a>
+            <a href="{{ $role === 'mandala' ? url('/login/mandala') : url('/login/volunteer') }}">Login di sini</a>
         </div>
     </div>
 </body>

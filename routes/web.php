@@ -21,12 +21,14 @@ Route::get('/login/{role}', [AuthController::class, 'showLogin'])->name('login')
 Route::post('/login/{role}', [AuthController::class, 'login']);
 Route::get('/register/volunteer', [AuthController::class, 'showRegisterVolunteer'])->name('register.volunteer');
 Route::post('/register/volunteer', [AuthController::class, 'registerVolunteer']);
+Route::get('/register/mandala', [AuthController::class, 'showRegisterMandala'])->name('register.mandala');
+Route::post('/register/mandala', [AuthController::class, 'registerMandala']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Area Volunteer (Dilindungi Middleware)
 Route::middleware(['role:volunteer'])->prefix('dashboard/volunteer')->name('volunteer.')->group(function () {
     Route::get('/', [VolunteerController::class, 'dashboard'])->name('dashboard');
-    Route::get('/kegiatan', [VolunteerController::class, 'dashboard'])->name('kegiatan');
+    Route::get('/kegiatan', [VolunteerController::class, 'kegiatan'])->name('kegiatan');
     Route::get('/kegiatan/{idKegiatan}', [VolunteerController::class, 'detailKegiatan'])->name('kegiatan.detail');
     Route::get('/kegiatan/{idKegiatan}/daftar', [VolunteerController::class, 'formDaftarKegiatan'])->name('kegiatan.daftar.form');
     Route::post('/kegiatan/{idKegiatan}/daftar', [VolunteerController::class, 'submitDaftarKegiatan'])->name('kegiatan.daftar.submit');
@@ -39,6 +41,10 @@ Route::middleware(['role:volunteer'])->prefix('dashboard/volunteer')->name('volu
     Route::post('/pembayaran/{idPembayaran}/simulasi-sukses', [VolunteerController::class, 'simulasiPembayaranSukses'])->name('pembayaran.simulasi.sukses');
     Route::get('/pembayaran/{idPembayaran}/sukses', [VolunteerController::class, 'pembayaranBerhasil'])->name('pembayaran.sukses');
     Route::post('/pembayaran/{idPembayaran}/konfirmasi', [VolunteerController::class, 'konfirmasiPembayaran'])->name('pembayaran.konfirmasi');
+
+    // Halaman Riwayat Baru Terpisah (Figma)
+    Route::get('/riwayat-pendaftaran', [VolunteerController::class, 'riwayatPendaftaran'])->name('riwayat.pendaftaran');
+    Route::get('/riwayat-pembayaran', [VolunteerController::class, 'riwayatPembayaran'])->name('riwayat.pembayaran');
     Route::get('/riwayat', [VolunteerController::class, 'halamanRiwayat'])->name('riwayat');
 
     // Profil
@@ -53,33 +59,39 @@ Route::middleware(['role:pengurus'])->prefix('dashboard/pengurus')->name('pengur
     Route::get('/kegiatan', [PengurusController::class, 'kelolaKegiatan'])->name('kegiatan.index');
     Route::get('/kegiatan/tambah', [PengurusController::class, 'formTambahKegiatan'])->name('kegiatan.tambah');
     Route::post('/kegiatan', [PengurusController::class, 'storeKegiatan'])->name('kegiatan.store');
+    Route::get('/kegiatan/{id}/edit', [PengurusController::class, 'formEditKegiatan'])->name('kegiatan.edit');
+    Route::put('/kegiatan/{id}', [PengurusController::class, 'updateKegiatan'])->name('kegiatan.update');
     Route::delete('/kegiatan/{id}', [PengurusController::class, 'destroyKegiatan'])->name('kegiatan.destroy');
 
     // Kelola Volunteer & Laporan Pendaftar
     Route::get('/volunteer', [PengurusController::class, 'kelolaVolunteer'])->name('volunteer.index');
     Route::get('/laporan-pendaftar', [PengurusController::class, 'laporanPendaftar'])->name('laporan.pendaftar');
+    Route::get('/laporan-pendaftar/pdf', [PengurusController::class, 'laporanPendaftarPdf'])->name('laporan.pendaftar.pdf');
     Route::get('/pendaftar/{idPendaftaran}', [PengurusController::class, 'detailPendaftar'])->name('detail.pendaftar');
 
     // Rekap Pembayaran & Verifikasi
     Route::get('/rekap-pembayaran', [PengurusController::class, 'rekapPembayaran'])->name('rekap.pembayaran');
     Route::post('/pembayaran/{idPembayaran}/verifikasi', [PengurusController::class, 'verifikasiPembayaran'])->name('pembayaran.verifikasi');
 
+    // Kelola COA (Chart of Accounts) Baru
+    Route::get('/coa', [PengurusController::class, 'indexCoa'])->name('coa.index');
+    Route::post('/coa', [PengurusController::class, 'storeCoa'])->name('coa.store');
+    Route::delete('/coa/{id}', [PengurusController::class, 'destroyCoa'])->name('coa.destroy');
+
     // Generate RAB dengan AI
     Route::get('/generate-rab-ai', [PengurusController::class, 'generateRabAi'])->name('generate.rab.ai');
     Route::post('/generate-rab-ai', [PengurusController::class, 'generateRabAi'])->name('generate.rab.ai.post');
     Route::post('/kegiatan/{idKegiatan}/simpan-rab-ai', [PengurusController::class, 'simpanRekomendasiRab'])->name('simpan.rekomendasi.rab');
+
+    // Profil & Edit Akun Mandala
+    Route::get('/profil', [PengurusController::class, 'profilMandala'])->name('profil');
+    Route::post('/profil/update', [PengurusController::class, 'updateProfilMandala'])->name('profil.update');
 });
 
-// Alias route lama bila ada yang mengakses /dashboard/mandala
+// Alias route bila ada yang mengakses /dashboard/mandala atau /dashboard/admin dialihkan ke pengurus
 Route::get('/dashboard/mandala', function () {
     return redirect()->route('pengurus.dashboard');
 });
-
-// Area Admin
-Route::middleware(['role:admin'])->prefix('dashboard/admin')->name('admin.')->group(function () {
-    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
-    Route::post('/mandala', [AdminController::class, 'storeMandala'])->name('mandala.store');
-    Route::delete('/mandala/{id}', [AdminController::class, 'destroyMandala'])->name('mandala.destroy');
-    Route::delete('/volunteer/{id}', [AdminController::class, 'destroyVolunteer'])->name('volunteer.destroy');
-    Route::post('/coa', [AdminController::class, 'storeCoa'])->name('coa.store');
+Route::get('/dashboard/admin', function () {
+    return redirect()->route('pengurus.dashboard');
 });

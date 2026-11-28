@@ -15,19 +15,33 @@ body {
     color: #3b2f66;
 }
 
-/* SIDEBAR FIGMA */
-.sidebar { position: fixed; inset: 0 auto 0 0; width: 220px; background: #ded7f4; padding: 24px 16px; display: flex; flex-direction: column; z-index: 10; }
-.brand { padding: 0 8px 24px; }
-.brand img { width: 140px; max-height: 60px; object-fit: contain; }
-.menu { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-.menu a { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 10px; color: #55447a; text-decoration: none; font-size: 14px; font-weight: 600; transition: all .2s; }
-.menu a:hover, .menu a.active { background: #5d4692; color: white; }
-.logout-box { margin-top: auto; padding-top: 20px; }
-.logout-box button { width: 100%; border: none; background: transparent; color: #55447a; display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 10px; }
-.logout-box button:hover { background: rgba(93, 70, 146, 0.12); }
+/* SIDEBAR FIGMA 256px */
+.sidebar { position: fixed; inset: 0 auto 0 0; width: 256px; background: #ded7f4; padding: 24px 18px; display: flex; flex-direction: column; z-index: 10; }
+.brand { padding: 0 8px 18px; }
+.brand img { width: 145px; max-height: 52px; object-fit: contain; }
+.menu { display: flex; flex-direction: column; gap: 6px; }
+.menu a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; color: #55447a; text-decoration: none; font-size: 13.5px; font-weight: 600; transition: all .2s; }
+.menu a:hover { background: #e8e2f6; color: #55447a; }
+.menu a.active { background: #867ab9; color: white; }
+.menu a svg { width: 19px; height: 19px; flex-shrink: 0; }
+
+/* DROPDOWN KEGIATAN SIDEBAR */
+.menu-dropdown { display: flex; flex-direction: column; }
+.menu-dropdown-toggle { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 10px; color: #55447a; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all .2s; }
+.menu-dropdown-toggle:hover { background: #e8e2f6; }
+.menu-dropdown-items { display: none; flex-direction: column; gap: 4px; padding-left: 20px; margin-top: 4px; }
+.menu-dropdown.open .menu-dropdown-items { display: flex; }
+.menu-dropdown-toggle .arrow-icon { font-size: 10px; transition: transform 0.25s ease; }
+.menu-dropdown.open .menu-dropdown-toggle .arrow-icon { transform: rotate(180deg); }
+.menu-dropdown-items a { padding: 9px 12px; font-size: 12.5px; border-radius: 8px; color: #55447a; display: flex; align-items: center; gap: 8px; }
+.menu-dropdown-items a:hover, .menu-dropdown-items a.active { background: #867ab9; color: white; }
+
+.logout-box { margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(85, 68, 122, 0.2); }
+.logout-box button { width: 100%; border: none; background: transparent; color: #55447a; display: flex; align-items: center; gap: 12px; padding: 11px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; border-radius: 10px; }
+.logout-box button:hover { background: #e8e2f6; }
 
 /* MAIN */
-.main { margin-left: 220px; min-height: 100vh; }
+.main { margin-left: 256px; min-height: 100vh; }
 .topbar { height: 58px; background: #7bbcf5; display: flex; justify-content: space-between; align-items: center; padding: 0 32px; color: #2e2154; font-size: 13px; font-weight: 600; }
 .breadcrumb { color: #2b1d56; }
 .topbar-right { display: flex; align-items: center; gap: 16px; }
@@ -227,39 +241,12 @@ body {
     .main { margin-left: 0; }
 }
 </style>
+    @include('volunteer.partials.sidebar-styles')
 </head>
 
 <body>
 
-<aside class="sidebar">
-    <div class="brand">
-        <img src="{{ asset('images/logo-ranah-rengkuh.png') }}" alt="Ranah Rengkuh">
-    </div>
-
-    <nav class="menu">
-        <a href="{{ route('volunteer.dashboard') }}">
-            <span>⌂</span> Dashboard
-        </a>
-        <a href="{{ route('volunteer.kegiatan') }}">
-            <span>📅</span> Kegiatan
-        </a>
-        <a href="{{ route('volunteer.pembayaran') }}" class="active">
-            <span>💳</span> Pembayaran
-        </a>
-        <a href="{{ route('volunteer.riwayat') }}">
-            <span>⏰</span> Riwayat
-        </a>
-    </nav>
-
-    <div class="logout-box">
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">
-                <span>↪</span> Log Out
-            </button>
-        </form>
-    </div>
-</aside>
+@include('volunteer.partials.sidebar', ['activeMenu' => 'pembayaran'])
 
 <main class="main">
 
@@ -405,5 +392,19 @@ function updateMetode(nama) {
 }
 </script>
 
+<script>
+function toggleKegiatanDropdown(e) {
+    e.stopPropagation();
+    document.getElementById('kegiatanDropdown').classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+    var dd = document.getElementById('kegiatanDropdown');
+    if (dd && !dd.contains(e.target)) {
+        dd.classList.remove('open');
+    }
+});
+</script>
+
 </body>
 </html>
+

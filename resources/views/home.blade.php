@@ -81,11 +81,6 @@
             max-width: 350px;
         }
 
-        .illustration {
-            margin-top: 35px;
-            font-size: 48px;
-        }
-
         .panel {
             background: rgba(255,255,255,.78);
             margin: 25px;
@@ -153,7 +148,6 @@
             body { overflow: auto; }
             .container { grid-template-columns: 1fr; max-width: 440px; }
             .intro { padding: 40px 30px 15px; }
-            .illustration { display: none; }
             .panel { margin: 20px; padding: 30px 25px; }
         }
     </style>
@@ -165,7 +159,7 @@
     <main class="container">
         <section class="intro">
             <img
-                src="{{ asset('images/logo-ranah-rengkuh.png') }}"
+                src="{{ asset('images/logo-aksiara.png') }}"
                 alt="Logo Ranah Rengkuh"
                 class="main-logo"
             >
@@ -176,7 +170,6 @@
                 Mulai perjalananmu untuk berbagi, bergerak,
                 dan memberikan dampak positif.
             </p>
-            <div class="illustration">☁️ 🛶 ☀️</div>
         </section>
 
         <section class="panel">
@@ -202,3 +195,4 @@
     </main>
 </body>
 </html>
+

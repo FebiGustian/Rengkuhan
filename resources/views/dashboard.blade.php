@@ -21,9 +21,9 @@ body {
 .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
-    width: 200px;
+    width: 256px;
     background: #ded7f4;
-    padding: 16px 12px;
+    padding: 24px 16px;
     display: flex;
     flex-direction: column;
     z-index: 10;
@@ -32,18 +32,18 @@ body {
 
 .brand {
     text-align: center;
-    padding: 5px 5px 18px;
-    border-bottom: 1px solid #cfc5e8;
+    padding: 0 8px 16px;
+    border-bottom: 1px solid rgba(85, 68, 122, 0.15);
 }
 
 .brand img {
-    width: 145px;
+    width: 155px;
     max-height: 65px;
     object-fit: contain;
 }
 
 .menu {
-    margin-top: 20px;
+    margin-top: 16px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -52,10 +52,10 @@ body {
 .menu a {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 11px 12px;
-    border-radius: 9px;
-    color: #5d4d87;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    color: #55447a;
     text-decoration: none;
     font-size: 13px;
     font-weight: 600;
@@ -64,47 +64,44 @@ body {
 
 .menu a:hover,
 .menu a.active {
-    background: #6c54a3;
+    background: #5d4692;
     color: white;
 }
 
-.menu-icon {
-    width: 20px;
-    text-align: center;
-    font-size: 15px;
+.menu a svg {
+    flex-shrink: 0;
 }
 
 .logout {
-    margin-top: auto;
-    padding-top: 15px;
-    border-top: 1px solid #cfc5e8;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(85, 68, 122, 0.2);
 }
 
 .logout button {
     width: 100%;
     border: 0;
     background: transparent;
-    color: #5d4d87;
+    color: #55447a;
     text-align: left;
-    padding: 10px 12px;
+    padding: 11px 14px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    border-radius: 8px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     transition: background .2s;
 }
 
 .logout button:hover {
-    background: rgba(108, 84, 163, 0.15);
-    color: #4b367d;
+    background: rgba(93, 70, 146, 0.12);
 }
 
 /* MAIN CONTENT */
 .main {
-    margin-left: 200px;
+    margin-left: 256px;
     min-height: 100vh;
 }
 
@@ -655,40 +652,12 @@ body {
     .stats { grid-template-columns: 1fr; }
 }
 </style>
+    @include('volunteer.partials.sidebar-styles')
 </head>
 
 <body>
 
-<aside class="sidebar">
-    <div class="brand">
-        <img src="{{ asset('images/logo-ranah-rengkuh.png') }}" alt="Ranah Rengkuh">
-    </div>
-
-    <nav class="menu">
-        <a href="#dashboard" class="active">
-            <span class="menu-icon">⌂</span> Dashboard
-        </a>
-        <a href="#kegiatan-tersedia">
-            <span class="menu-icon">▦</span> Kegiatan Tersedia
-        </a>
-        <a href="#kegiatan-saya">
-            <span class="menu-icon">▣</span> Kegiatan Saya
-        </a>
-        <a href="#instagram-feed">
-            <span class="menu-icon">📷</span> Instagram Feed
-        </a>
-        <a href="#profil-saya">
-            <span class="menu-icon">⚙</span> Profil Saya
-        </a>
-    </nav>
-
-    <div class="logout">
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">↪ &nbsp; Log Out</button>
-        </form>
-    </div>
-</aside>
+@include('volunteer.partials.sidebar', ['activeMenu' => 'dashboard'])
 
 <main class="main" id="dashboard">
 
@@ -930,7 +899,7 @@ body {
                     <div class="ig-header">
                         <div class="ig-profile-info">
                             <div class="ig-avatar">
-                                <img src="{{ asset('images/logo-ranah-rengkuh.png') }}" alt="Ranah Rengkuh IG">
+                                <img src="{{ asset('images/logo-aksiara.png') }}" alt="Ranah Rengkuh IG">
                             </div>
                             <div class="ig-names">
                                 <strong>ranahrengkuh</strong>
@@ -1085,7 +1054,9 @@ function startAutoSlide() {
 document.addEventListener('DOMContentLoaded', () => {
     startAutoSlide();
 });
+
 </script>
 
 </body>
 </html>
+
