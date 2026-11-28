@@ -26,7 +26,7 @@ class AuthController extends Controller
     public function showLogin(string $role)
     {
         abort_unless(in_array($role, ['mandala', 'volunteer']), 404);
-        $roleLabel = $role === 'mandala' ? 'Pengurus / Admin' : 'Volunteer';
+        $roleLabel = $role === 'mandala' ? 'Mandala' : 'Volunteer';
 
         return view('login', compact('roleLabel', 'role'));
     }
@@ -56,7 +56,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        $jabatan = $role === 'mandala' ? ($user->Jabatan ?? 'Pengurus') : 'Volunteer';
+        $jabatan = $role === 'mandala' ? ($user->Jabatan ?? 'Mandala') : 'Volunteer';
 
         session([
             'auth_role' => $role,
@@ -66,12 +66,8 @@ class AuthController extends Controller
             'auth_jabatan' => $jabatan,
         ]);
 
-        if ($role === 'mandala' && $jabatan === 'Administrator') {
-            return redirect()->route('admin.dashboard')->with('success', 'Selamat datang kembali, Admin!');
-        }
-
         if ($role === 'mandala') {
-            return redirect()->route('pengurus.dashboard')->with('success', 'Selamat datang kembali di Dashboard Pengurus!');
+            return redirect()->route('pengurus.dashboard')->with('success', 'Selamat datang kembali di Dashboard Mandala!');
         }
 
         return redirect()->route('volunteer.dashboard')->with('success', 'Selamat datang kembali di Komunitas Rengkuhan!');
@@ -111,6 +107,44 @@ class AuthController extends Controller
 
         return redirect('/login/volunteer')
             ->with('success', 'Pendaftaran akun volunteer berhasil! Silakan masuk dengan akun kamu.');
+    }
+
+    public function showRegisterMandala()
+    {
+        return view('register', [
+            'role' => 'mandala',
+            'roleLabel' => 'Mandala (Pengurus)',
+        ]);
+    }
+
+    public function registerMandala(Request $request)
+    {
+        $validated = $request->validate([
+            'nama' => 'required|string|max:100',
+            'email' => 'required|email|max:150|unique:mandala,Email',
+            'no_telpon' => 'required|string|max:20',
+            'jabatan' => 'nullable|string|max:100',
+            'password' => 'required|string|min:8|confirmed',
+        ], [
+            'nama.required' => 'Nama pengurus wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email ini sudah terdaftar sebagai Mandala.',
+            'no_telpon.required' => 'Nomor WhatsApp / telepon wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
+
+        Mandala::create([
+            'Nama' => $validated['nama'],
+            'Email' => $validated['email'],
+            'No_Telpon' => $validated['no_telpon'],
+            'Jabatan' => $validated['jabatan'] ?? 'Pengurus Mandala',
+            'Password' => Hash::make($validated['password']),
+        ]);
+
+        return redirect('/login/mandala')
+            ->with('success', 'Pembuatan akun Mandala berhasil! Silakan login untuk mengelola program.');
     }
 
     public function logout(Request $request)

@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kegiatan;
-use App\Models\Pendaftaran;
 use App\Models\Pembayaran;
+use App\Models\Pendaftaran;
 use App\Models\Volunteer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +56,58 @@ class VolunteerController extends Controller
         ]);
     }
 
+    public function kegiatan(Request $request)
+    {
+        $volunteerId = session('auth_id');
+        $volunteer = Volunteer::findOrFail($volunteerId);
+        $filters = $request->validate([
+            'search' => 'nullable|string|max:100',
+            'kategori' => 'nullable|string|max:100',
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $selectedCategory = $filters['kategori'] ?? 'all';
+
+        $kegiatanQuery = Kegiatan::withCount('pendaftaran')
+            ->whereDate('Tanggal_Kegiatan', '>=', now()->toDateString());
+
+        if ($search !== '') {
+            $kegiatanQuery->where('Nama_Kegiatan', 'like', '%'.$search.'%');
+        }
+
+        if ($selectedCategory !== 'all' && $selectedCategory !== '') {
+            $kegiatanQuery->where('Kategori', $selectedCategory);
+        }
+
+        $kegiatanTersedia = $kegiatanQuery
+            ->orderBy('Tanggal_Kegiatan')
+            ->get();
+
+        $kategoriList = Kegiatan::query()
+            ->whereDate('Tanggal_Kegiatan', '>=', now()->toDateString())
+            ->whereNotNull('Kategori')
+            ->where('Kategori', '<>', '')
+            ->distinct()
+            ->orderBy('Kategori')
+            ->pluck('Kategori');
+
+        $pendaftaranList = Pendaftaran::with('kegiatan')
+            ->where('ID_Volunteer', $volunteerId)
+            ->whereHas('kegiatan')
+            ->orderBy('Tanggal_Pendaftaran', 'desc')
+            ->get();
+
+        return view('volunteer.kegiatan', [
+            'volunteer' => $volunteer,
+            'nama' => session('auth_name'),
+            'kegiatanTersedia' => $kegiatanTersedia,
+            'kategoriList' => $kategoriList,
+            'selectedCategory' => $selectedCategory,
+            'search' => $search,
+            'registeredKegiatanIds' => $pendaftaranList->pluck('ID_Kegiatan')->all(),
+            'pendaftaranList' => $pendaftaranList,
+        ]);
+    }
+
     // HALAMAN DETAIL KEGIATAN (FIGMA)
     public function detailKegiatan(int $idKegiatan)
     {
@@ -89,6 +141,7 @@ class VolunteerController extends Controller
             if ($pembayaran) {
                 return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran);
             }
+
             return redirect()->route('volunteer.dashboard')->with('info', 'Kamu sudah terdaftar di kegiatan ini.');
         }
 
@@ -246,8 +299,8 @@ class VolunteerController extends Controller
         $pembayaranTerbaru = Pembayaran::whereHas('pendaftaran', function ($q) use ($volunteerId) {
             $q->where('ID_Volunteer', $volunteerId);
         })
-        ->orderBy('ID_Pembayaran', 'desc')
-        ->first();
+            ->orderBy('ID_Pembayaran', 'desc')
+            ->first();
 
         if ($pembayaranTerbaru) {
             return redirect()->route('volunteer.pembayaran.instruksi', $pembayaranTerbaru->ID_Pembayaran);
@@ -256,10 +309,75 @@ class VolunteerController extends Controller
         return redirect()->route('volunteer.dashboard')->with('info', 'Belum ada tagihan pembayaran aktif.');
     }
 
-    // ROUTE MENU "RIWAYAT" DI SIDEBAR
+    // ROUTE MENU "RIWAYAT PENDAFTARAN" (HALAMAN KHUSUS DENGAN FILTER KEGIATAN & STATUS PEMBAYARAN)
+    public function riwayatPendaftaran(Request $request)
+    {
+        $volunteerId = session('auth_id');
+        $volunteer = Volunteer::findOrFail($volunteerId);
+
+        $query = Pendaftaran::with(['kegiatan.mandala', 'pembayaran'])
+            ->where('ID_Volunteer', $volunteerId);
+
+        if ($request->filled('kegiatan_id') && $request->kegiatan_id !== 'all') {
+            $query->where('ID_Kegiatan', $request->kegiatan_id);
+        }
+
+        if ($request->filled('status_pembayaran') && $request->status_pembayaran !== 'all') {
+            $status = $request->status_pembayaran;
+            $query->whereHas('pembayaran', function ($p) use ($status) {
+                if ($status === 'Lunas') {
+                    $p->where('Status', 'Lunas');
+                } else {
+                    $p->where('Status', '!=', 'Lunas');
+                }
+            });
+        }
+
+        $pendaftaranList = $query->orderBy('Tanggal_Pendaftaran', 'desc')->get();
+
+        // Daftar kegiatan yang pernah didaftar oleh volunteer ini untuk opsi filter
+        $registeredKegiatan = Pendaftaran::with('kegiatan')
+            ->where('ID_Volunteer', $volunteerId)
+            ->get()
+            ->pluck('kegiatan')
+            ->unique('ID_Kegiatan')
+            ->filter();
+
+        return view('volunteer.riwayat-pendaftaran', [
+            'volunteer' => $volunteer,
+            'nama' => session('auth_name'),
+            'pendaftaranList' => $pendaftaranList,
+            'registeredKegiatan' => $registeredKegiatan,
+            'selectedKegiatan' => $request->kegiatan_id,
+            'selectedStatus' => $request->status_pembayaran,
+        ]);
+    }
+
+    // ROUTE MENU "RIWAYAT PEMBAYARAN" (HANYA STATUS LUNAS / BERHASIL)
+    public function riwayatPembayaran()
+    {
+        $volunteerId = session('auth_id');
+        $volunteer = Volunteer::findOrFail($volunteerId);
+
+        $pembayaranList = Pembayaran::with(['pendaftaran.kegiatan'])
+            ->whereHas('pendaftaran', function ($q) use ($volunteerId) {
+                $q->where('ID_Volunteer', $volunteerId);
+            })
+            ->where('Status', 'Lunas')
+            ->orderBy('ID_Pembayaran', 'desc')
+            ->get();
+
+        return view('volunteer.riwayat-pembayaran', [
+            'volunteer' => $volunteer,
+            'nama' => session('auth_name'),
+            'pembayaranList' => $pembayaranList,
+        ]);
+    }
+
+    // ROUTE MENU "RIWAYAT" DI SIDEBAR (REDIRECT KE RIWAYAT PENDAFTARAN)
     public function halamanRiwayat()
     {
-        return redirect()->route('volunteer.dashboard')->with('info', 'Lihat daftar kegiatan yang kamu ikuti di bagian "Kegiatan Saya".');
+        return redirect()->route('volunteer.riwayat.pendaftaran');
     }
 
     public function konfirmasiPembayaran(Request $request, int $idPembayaran)

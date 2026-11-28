@@ -339,7 +339,7 @@ tr:hover td {
 
 <aside class="sidebar">
     <div class="brand">
-        <img src="{{ asset('images/logo-ranah-rengkuh.png') }}" alt="Ranah Rengkuh">
+        <img src="{{ asset('images/logo-aksiara.png') }}" alt="Ranah Rengkuh">
         <small>PORTAL ADMINISTRATOR</small>
     </div>
 
@@ -597,3 +597,4 @@ tr:hover td {
 
 </body>
 </html>
+

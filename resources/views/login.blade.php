@@ -34,7 +34,6 @@
         }
         .intro h1 { color: #7253a5; font-size: 48px; line-height: 1.15; }
         .intro p { color: #58678f; margin-top: 20px; line-height: 1.8; }
-        .art { font-size: 50px; margin-top: 35px; }
         .panel {
             margin: 25px;
             padding: 40px 32px;
@@ -85,7 +84,6 @@
             .container { grid-template-columns: 1fr; max-width: 430px; }
             .intro { padding: 35px 30px 10px; }
             .intro h1 { font-size: 38px; }
-            .art { display: none; }
             .panel { margin: 20px; padding: 30px 25px; }
         }
     </style>
@@ -95,7 +93,6 @@
         <section class="intro">
             <h1>Welcome to<br>Rengkuhan</h1>
             <p>Bersama Ranah Rengkuh, mari bergerak dan memberikan dampak positif untuk sesama.</p>
-            <div class="art">☁️ 🛶 ☀️</div>
         </section>
 
         <section class="panel">
@@ -126,6 +123,14 @@
                     <a href="{{ url('/register/volunteer') }}"
                        style="color:#6555c9; font-weight:bold; text-decoration:none;">
                         Registrasi sekarang
+                    </a>
+                </div>
+            @elseif ($role === 'mandala')
+                <div style="text-align:center; margin-top:20px; font-size:14px; color:#77758b;">
+                    Belum punya akun pengurus?
+                    <a href="{{ url('/register/mandala') }}"
+                       style="color:#6555c9; font-weight:bold; text-decoration:none;">
+                        Buat akun Mandala
                     </a>
                 </div>
             @endif

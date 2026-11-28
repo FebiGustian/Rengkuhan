@@ -106,7 +106,7 @@ body {
 
 /* MAIN */
 .main {
-    margin-left: 220px;
+    margin-left: 256px;
     min-height: 100vh;
 }
 
@@ -451,39 +451,12 @@ body {
     .meta-info-card { grid-template-columns: 1fr 1fr; }
 }
 </style>
+    @include('volunteer.partials.sidebar-styles')
 </head>
 
 <body>
 
-<aside class="sidebar">
-    <div class="brand">
-        <img src="{{ asset('images/logo-ranah-rengkuh.png') }}" alt="Ranah Rengkuh">
-    </div>
-
-    <nav class="menu">
-        <a href="{{ route('volunteer.dashboard') }}">
-            <span>⌂</span> Dashboard
-        </a>
-        <a href="{{ route('volunteer.kegiatan') }}" class="active">
-            <span>📅</span> Kegiatan
-        </a>
-        <a href="{{ route('volunteer.pembayaran') }}">
-            <span>💳</span> Pembayaran
-        </a>
-        <a href="{{ route('volunteer.riwayat') }}">
-            <span>⏰</span> Riwayat
-        </a>
-    </nav>
-
-    <div class="logout-box">
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">
-                <span>↪</span> Log Out
-            </button>
-        </form>
-    </div>
-</aside>
+@include('volunteer.partials.sidebar', ['activeMenu' => 'kegiatan'])
 
 <main class="main">
 
@@ -644,3 +617,4 @@ body {
 
 </body>
 </html>
+
