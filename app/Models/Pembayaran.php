@@ -9,21 +9,27 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Pembayaran extends Model
 {
     protected $table = 'pembayaran';
+
     protected $primaryKey = 'ID_Pembayaran';
 
     public $timestamps = false;
 
     protected $fillable = [
         'ID_Pendaftaran',
+        'Order_ID',
+        'Snap_Token',
+        'Midtrans_Transaction_ID',
         'Nominal',
         'Metode_Pembayaran',
         'Status',
+        'Waktu_Bayar',
     ];
 
     protected function casts(): array
     {
         return [
             'Nominal' => 'decimal:2',
+            'Waktu_Bayar' => 'datetime',
         ];
     }
 
