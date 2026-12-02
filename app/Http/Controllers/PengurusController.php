@@ -3,15 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\Coa;
+use App\Models\DetailRab;
 use App\Models\Kegiatan;
 use App\Models\Mandala;
-use App\Models\Pendaftaran;
 use App\Models\Pembayaran;
+use App\Models\Pendaftaran;
 use App\Models\Rab;
-use App\Models\DetailRab;
 use App\Models\Volunteer;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 
 class PengurusController extends Controller
 {
@@ -61,7 +67,7 @@ class PengurusController extends Controller
         $query = Kegiatan::withCount('pendaftaran')->with(['mandala', 'rab.detailRab.coa']);
 
         if ($request->filled('search')) {
-            $query->where('Nama_Kegiatan', 'like', '%' . $request->search . '%');
+            $query->where('Nama_Kegiatan', 'like', '%'.$request->search.'%');
         }
 
         if ($request->filled('kategori') && $request->kategori !== 'Semua kategori') {
@@ -207,8 +213,8 @@ class PengurusController extends Controller
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
-                $q->where('Nama', 'like', '%' . $request->search . '%')
-                  ->orWhere('Email', 'like', '%' . $request->search . '%');
+                $q->where('Nama', 'like', '%'.$request->search.'%')
+                    ->orWhere('Email', 'like', '%'.$request->search.'%');
             });
         }
 
@@ -236,8 +242,8 @@ class PengurusController extends Controller
 
         if ($request->filled('nama_volunteer')) {
             $query->whereHas('volunteer', function ($q) use ($request) {
-                $q->where('Nama', 'like', '%' . $request->nama_volunteer . '%')
-                  ->orWhere('Email', 'like', '%' . $request->nama_volunteer . '%');
+                $q->where('Nama', 'like', '%'.$request->nama_volunteer.'%')
+                    ->orWhere('Email', 'like', '%'.$request->nama_volunteer.'%');
             });
         }
 
@@ -297,9 +303,9 @@ class PengurusController extends Controller
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
                 $q->whereHas('pendaftaran.volunteer', function ($v) use ($request) {
-                    $v->where('Nama', 'like', '%' . $request->search . '%');
+                    $v->where('Nama', 'like', '%'.$request->search.'%');
                 })->orWhereHas('pendaftaran.kegiatan', function ($k) use ($request) {
-                    $k->where('Nama_Kegiatan', 'like', '%' . $request->search . '%');
+                    $k->where('Nama_Kegiatan', 'like', '%'.$request->search.'%');
                 });
             });
         }
@@ -329,63 +335,159 @@ class PengurusController extends Controller
     }
 
     // 7. GENERATE RAB DENGAN AI (TERINTEGRASI COA)
-    public function generateRabAi(Request $request)
+    public function generateRabAi(Request $request): View
     {
+        $validated = [];
+
+        if ($request->isMethod('post')) {
+            $validated = $request->validate([
+                'kegiatan_id' => ['required', 'integer', 'exists:kegiatan,ID_Kegiatan'],
+                'deskripsi_kebutuhan' => ['nullable', 'string', 'max:2000'],
+                'catatan_biaya' => ['nullable', 'string', 'max:2000'],
+            ]);
+        }
+
         $kegiatanList = Kegiatan::with('rab.detailRab.coa')->orderBy('Tanggal_Kegiatan', 'desc')->get();
-        $selectedKegiatanId = $request->query('kegiatan_id', $kegiatanList->first()->ID_Kegiatan ?? null);
+        $selectedKegiatanId = $validated['kegiatan_id'] ?? $request->query('kegiatan_id', $kegiatanList->first()->ID_Kegiatan ?? null);
         $kegiatan = $selectedKegiatanId ? Kegiatan::with('rab.detailRab.coa')->find($selectedKegiatanId) : null;
         $coaList = Coa::orderBy('ID_Akun', 'asc')->get();
 
-        // Dapatkan akun default untuk kategori
-        $coaKonsumsi = Coa::where('Nama_Akun', 'like', '%Konsumsi%')->first() ?? $coaList->first();
-        $coaTransport = Coa::where('Nama_Akun', 'like', '%Transport%')->first() ?? $coaList->first();
-        $coaOperasional = Coa::where('Nama_Akun', 'like', '%Kas%')->orWhere('Jenis_Akun', 'like', '%Beban%')->first() ?? $coaList->first();
-
         $rekomendasi = null;
+        $generateError = null;
+
         if ($request->isMethod('post') && $kegiatan) {
-            $kuota = $kegiatan->Kuota ?? 20;
-            $rekomendasi = [
-                [
-                    'kebutuhan' => 'Konsumsi & Snack Volunteer (' . $kuota . ' pax)',
-                    'id_akun' => $coaKonsumsi->ID_Akun ?? null,
-                    'nama_akun' => $coaKonsumsi->Nama_Akun ?? 'Beban Operasional',
-                    'harga' => 25000,
-                    'qty' => $kuota,
-                    'total' => 25000 * $kuota
-                ],
-                [
-                    'kebutuhan' => 'Paket Modul & Lembar Kerja Siswa',
-                    'id_akun' => $coaOperasional->ID_Akun ?? null,
-                    'nama_akun' => $coaOperasional->Nama_Akun ?? 'Beban Operasional',
-                    'harga' => 15000,
-                    'qty' => $kuota * 2,
-                    'total' => 15000 * $kuota * 2
-                ],
-                [
-                    'kebutuhan' => 'Alat Tulis & Crayon Mewarnai',
-                    'id_akun' => $coaOperasional->ID_Akun ?? null,
-                    'nama_akun' => $coaOperasional->Nama_Akun ?? 'Beban Operasional',
-                    'harga' => 12000,
-                    'qty' => $kuota,
-                    'total' => 12000 * $kuota
-                ],
-                [
-                    'kebutuhan' => 'Sewa Kendaraan & Transport Operasional',
-                    'id_akun' => $coaTransport->ID_Akun ?? null,
-                    'nama_akun' => $coaTransport->Nama_Akun ?? 'Beban Transportasi',
-                    'harga' => 350000,
-                    'qty' => 1,
-                    'total' => 350000
-                ],
-                [
-                    'kebutuhan' => 'Kotak P3K & Sanitasi Kegiatan',
-                    'id_akun' => $coaKonsumsi->ID_Akun ?? null,
-                    'nama_akun' => $coaKonsumsi->Nama_Akun ?? 'Beban Operasional',
-                    'harga' => 75000,
-                    'qty' => 1,
-                    'total' => 75000
-                ],
-            ];
+            $apiKey = config('services.gemini.api_key');
+
+            if (blank($apiKey)) {
+                $generateError = 'Gemini API key belum tersedia. Tambahkan GEMINI_API_KEY ke file .env untuk menggunakan fitur ini.';
+            } elseif ($coaList->isEmpty()) {
+                $generateError = 'Daftar akun COA masih kosong. Tambahkan akun biaya terlebih dahulu sebelum membuat rekomendasi RAB.';
+            } else {
+                $coaOptions = $coaList->map(fn (Coa $coa): array => [
+                    'id' => (int) $coa->ID_Akun,
+                    'nama' => $coa->Nama_Akun,
+                    'jenis' => $coa->Jenis_Akun,
+                    'posisi' => $coa->Posisi,
+                ])->values()->all();
+
+                $prompt = implode("\n", [
+                    'Buat rekomendasi Rencana Anggaran Biaya (RAB) dalam Bahasa Indonesia untuk kegiatan sosial berikut.',
+                    'Gunakan hanya kebutuhan yang relevan dengan kegiatan dan catatan pengurus. Hindari item duplikat dan jangan mengarang jumlah peserta di luar kuota.',
+                    'Harga satuan harus berupa estimasi wajar dalam Rupiah tanpa simbol mata uang. Kuantitas harus bilangan bulat positif.',
+                    'Pilih id_akun hanya dari daftar COA yang tersedia. Gunakan akun berjenis Beban untuk biaya kegiatan bila tersedia.',
+                    'Kegiatan: '.$kegiatan->Nama_Kegiatan,
+                    'Kategori: '.($kegiatan->Kategori ?? 'Umum'),
+                    'Lokasi: '.($kegiatan->Lokasi ?? 'Belum ditentukan'),
+                    'Tanggal: '.($kegiatan->Tanggal_Kegiatan ?? 'Belum ditentukan'),
+                    'Kuota volunteer: '.($kegiatan->Kuota ?? 0),
+                    'Deskripsi kegiatan: '.($kegiatan->Deskripsi ?: 'Tidak ada'),
+                    'Tujuan kegiatan: '.($kegiatan->Tujuan ?: 'Tidak ada'),
+                    'Aktivitas volunteer: '.($kegiatan->Aktivitas ?: 'Tidak ada'),
+                    'Kebutuhan tambahan: '.($validated['deskripsi_kebutuhan'] ?? 'Tidak ada'),
+                    'Catatan biaya khusus: '.($validated['catatan_biaya'] ?? 'Tidak ada'),
+                    'Daftar COA (JSON): '.json_encode($coaOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                ]);
+
+                $responseJsonSchema = [
+                    'type' => 'object',
+                    'properties' => [
+                        'items' => [
+                            'type' => 'array',
+                            'items' => [
+                                'type' => 'object',
+                                'properties' => [
+                                    'kebutuhan' => ['type' => 'string'],
+                                    'id_akun' => ['type' => 'integer'],
+                                    'harga' => ['type' => 'number'],
+                                    'qty' => ['type' => 'integer'],
+                                ],
+                                'required' => ['kebutuhan', 'id_akun', 'harga', 'qty'],
+                            ],
+                        ],
+                    ],
+                    'required' => ['items'],
+                ];
+
+                $model = config('services.gemini.model', 'gemini-3.8-flash');
+                $url = 'https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($model).':generateContent';
+
+                try {
+                    $response = Http::acceptJson()
+                        ->withHeaders(['x-goog-api-key' => $apiKey])
+                        ->connectTimeout(5)
+                        ->timeout(45)
+                        ->post($url, [
+                            'contents' => [[
+                                'parts' => [['text' => $prompt]],
+                            ]],
+                            'generationConfig' => [
+                                'responseMimeType' => 'application/json',
+                                'responseJsonSchema' => $responseJsonSchema,
+                            ],
+                        ]);
+
+                    if (! $response->successful()) {
+                        Log::warning('Gemini RAB generation failed.', ['status' => $response->status()]);
+                        $generateError = match ($response->status()) {
+                            401, 403 => 'Gemini menolak API key. Periksa GEMINI_API_KEY dan akses Gemini API pada Google AI Studio.',
+                            429 => 'Batas penggunaan Gemini sedang tercapai. Coba lagi beberapa saat lagi.',
+                            default => 'Gemini belum bisa membuat rekomendasi saat ini. Coba lagi nanti.',
+                        };
+                    } else {
+                        $generatedText = data_get($response->json(), 'candidates.0.content.parts.0.text');
+
+                        if (! is_string($generatedText) || trim($generatedText) === '') {
+                            throw new UnexpectedValueException('Gemini tidak mengembalikan isi rekomendasi.');
+                        }
+
+                        $generatedData = json_decode($generatedText, true, 512, JSON_THROW_ON_ERROR);
+
+                        if (! is_array($generatedData)) {
+                            throw new UnexpectedValueException('Gemini did not return a JSON object.');
+                        }
+
+                        $itemsValidator = Validator::make($generatedData, [
+                            'items' => ['required', 'array', 'min:1', 'max:20'],
+                            'items.*.kebutuhan' => ['required', 'string', 'max:150'],
+                            'items.*.id_akun' => ['required', 'integer'],
+                            'items.*.harga' => ['required', 'numeric', 'min:1', 'max:1000000000'],
+                            'items.*.qty' => ['required', 'integer', 'min:1', 'max:100000'],
+                        ]);
+
+                        if ($itemsValidator->fails()) {
+                            throw new UnexpectedValueException('Format rekomendasi Gemini tidak sesuai.');
+                        }
+
+                        $coaById = $coaList->keyBy('ID_Akun');
+                        $rekomendasi = [];
+
+                        foreach ($itemsValidator->validated()['items'] as $item) {
+                            $coa = $coaById->get($item['id_akun']);
+
+                            if (! $coa) {
+                                throw new UnexpectedValueException('Gemini memilih akun COA yang tidak tersedia.');
+                            }
+
+                            $harga = round((float) $item['harga'], 2);
+                            $qty = (int) $item['qty'];
+
+                            $rekomendasi[] = [
+                                'kebutuhan' => $item['kebutuhan'],
+                                'id_akun' => $coa->ID_Akun,
+                                'nama_akun' => $coa->Nama_Akun,
+                                'harga' => $harga,
+                                'qty' => $qty,
+                                'total' => round($harga * $qty, 2),
+                            ];
+                        }
+                    }
+                } catch (ConnectionException) {
+                    $generateError = 'Tidak dapat terhubung ke Gemini. Periksa koneksi internet lalu coba lagi.';
+                } catch (JsonException|UnexpectedValueException $exception) {
+                    Log::warning('Gemini returned an invalid RAB response.', ['reason' => $exception->getMessage()]);
+                    $generateError = 'Jawaban Gemini belum bisa dibaca sebagai RAB. Coba generate kembali.';
+                }
+            }
         }
 
         return view('pengurus.generate-rab-ai', [
@@ -393,26 +495,35 @@ class PengurusController extends Controller
             'kegiatan' => $kegiatan,
             'coaList' => $coaList,
             'rekomendasi' => $rekomendasi,
+            'generateError' => $generateError,
             'nama' => session('auth_name'),
         ]);
     }
 
     // SIMPAN REKOMENDASI AI KE RAB KEGIATAN
-    public function simpanRekomendasiRab(Request $request, int $idKegiatan)
+    public function simpanRekomendasiRab(Request $request, int $idKegiatan): RedirectResponse
     {
         $kegiatan = Kegiatan::findOrFail($idKegiatan);
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:20'],
+            'items.*.kebutuhan' => ['required', 'string', 'max:150'],
+            'items.*.id_akun' => ['required', 'integer', 'exists:coa,ID_Akun'],
+            'items.*.harga' => ['required', 'numeric', 'min:1', 'max:1000000000'],
+            'items.*.qty' => ['required', 'integer', 'min:1', 'max:100000'],
+        ]);
         $rab = Rab::firstOrCreate(['ID_Kegiatan' => $kegiatan->ID_Kegiatan], ['Tanggal' => now()->toDateString()]);
 
-        $items = $request->input('items', []);
-        foreach ($items as $item) {
-            DetailRab::create([
-                'ID_RAB' => $rab->ID_RAB,
-                'ID_Akun' => $item['id_akun'] ?? null,
-                'Nama_Kebutuhan' => $item['kebutuhan'],
-                'Harga_Satuan' => $item['harga'],
-                'Kuantitas' => $item['qty'],
-            ]);
-        }
+        DB::transaction(function () use ($validated, $rab): void {
+            foreach ($validated['items'] as $item) {
+                DetailRab::create([
+                    'ID_RAB' => $rab->ID_RAB,
+                    'ID_Akun' => $item['id_akun'],
+                    'Nama_Kebutuhan' => $item['kebutuhan'],
+                    'Harga_Satuan' => $item['harga'],
+                    'Kuantitas' => $item['qty'],
+                ]);
+            }
+        });
 
         return redirect()->route('pengurus.kegiatan.index')
             ->with('success', 'RAB terintegrasi akun COA berhasil disimpan ke kegiatan!');
@@ -461,7 +572,7 @@ class PengurusController extends Controller
             'Status' => $request->status,
         ]);
 
-        return back()->with('success', 'Status pembayaran berhasil diubah menjadi: ' . $request->status);
+        return back()->with('success', 'Status pembayaran berhasil diubah menjadi: '.$request->status);
     }
 
     public function destroyKegiatan(int $id)
@@ -491,7 +602,7 @@ class PengurusController extends Controller
 
         $validated = $request->validate([
             'nama' => 'required|string|max:100',
-            'email' => 'required|email|max:150|unique:mandala,Email,' . $mandalaId . ',ID_Mandala',
+            'email' => 'required|email|max:150|unique:mandala,Email,'.$mandalaId.',ID_Mandala',
             'no_telpon' => 'required|string|max:20',
             'jabatan' => 'required|string|max:100',
             'password' => 'nullable|string|min:8|confirmed',
@@ -509,7 +620,7 @@ class PengurusController extends Controller
         $mandala->No_Telpon = $validated['no_telpon'];
         $mandala->Jabatan = $validated['jabatan'];
 
-        if (!empty($validated['password'])) {
+        if (! empty($validated['password'])) {
             $mandala->Password = Hash::make($validated['password']);
         }
 
