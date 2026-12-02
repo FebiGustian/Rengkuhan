@@ -6,8 +6,12 @@ use App\Models\Kegiatan;
 use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use App\Models\Volunteer;
+use App\Services\MidtransService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class VolunteerController extends Controller
 {
@@ -177,7 +181,9 @@ class VolunteerController extends Controller
         ]);
         session(['auth_name' => $volunteer->Nama]);
 
-        $pembayaranId = DB::transaction(function () use ($volunteerId, $idKegiatan, $validated, $kegiatan) {
+        $nominal = (float) ($kegiatan->Biaya ?? 0);
+
+        $pembayaran = DB::transaction(function () use ($volunteerId, $idKegiatan, $validated, $nominal) {
             $pendaftaran = Pendaftaran::create([
                 'ID_Volunteer' => $volunteerId,
                 'ID_Kegiatan' => $idKegiatan,
@@ -187,92 +193,195 @@ class VolunteerController extends Controller
                 'Pengalaman' => $validated['pengalaman'] ?? null,
             ]);
 
-            $pembayaran = Pembayaran::create([
-                'ID_Pendaftaran' => $pendaftaran->ID_Pendaftaran,
-                'Nominal' => $kegiatan->Biaya ?? 50000,
-                'Metode_Pembayaran' => 'QRIS',
-                'Status' => 'Menunggu',
-            ]);
+            $isGratis = $nominal <= 0;
 
-            return $pembayaran->ID_Pembayaran;
+            return Pembayaran::create([
+                'ID_Pendaftaran' => $pendaftaran->ID_Pendaftaran,
+                'Nominal' => $nominal,
+                'Metode_Pembayaran' => $isGratis ? 'Gratis' : 'Midtrans Snap',
+                'Status' => $isGratis ? 'Lunas' : 'Menunggu',
+                'Waktu_Bayar' => $isGratis ? now() : null,
+            ]);
         });
 
-        // Diarahkan langsung ke halaman Pilih Metode Pembayaran Figma
-        return redirect()->route('volunteer.pembayaran.metode', $pembayaranId)
-            ->with('success', 'Pendaftaran berhasil dikirim! Silakan pilih metode pembayaran.');
+        if ($pembayaran->Status === 'Lunas') {
+            return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran)
+                ->with('success', 'Pendaftaran kegiatan gratis berhasil dikonfirmasi!');
+        }
+
+        return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
+            ->with('success', 'Pendaftaran berhasil dikirim! Silakan lanjutkan pembayaran via Midtrans.');
     }
 
-    // HALAMAN PILIH METODE PEMBAYARAN (FIGMA)
-    public function pilihMetodePembayaran(int $idPembayaran)
+    // HALAMAN PILIH METODE PEMBAYARAN (DIARAHKAN KE MIDTRANS SNAP CHECKOUT)
+    public function pilihMetodePembayaran(int $idPembayaran): RedirectResponse
     {
-        $volunteerId = session('auth_id');
-        $pembayaran = Pembayaran::with(['pendaftaran.kegiatan', 'pendaftaran.volunteer'])
-            ->whereHas('pendaftaran', function ($q) use ($volunteerId) {
-                $q->where('ID_Volunteer', $volunteerId);
-            })
-            ->findOrFail($idPembayaran);
+        return redirect()->route('volunteer.pembayaran.instruksi', $idPembayaran);
+    }
+
+    // PROSES PILIHAN METODE KE INSTRUKSI MIDTRANS SNAP
+    public function prosesPilihanMetode(Request $request, int $idPembayaran): RedirectResponse
+    {
+        return redirect()->route('volunteer.pembayaran.instruksi', $idPembayaran);
+    }
+
+    // HALAMAN PEMBAYARAN MIDTRANS SNAP (OPSI A)
+    public function instruksiPembayaran(int $idPembayaran, MidtransService $midtransService)
+    {
+        $pembayaran = $this->findOwnedPembayaran($idPembayaran);
 
         if ($pembayaran->Status === 'Lunas') {
             return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran);
         }
 
-        return view('volunteer.pilih-metode-pembayaran', [
-            'pembayaran' => $pembayaran,
-            'pendaftaran' => $pembayaran->pendaftaran,
-            'nama' => session('auth_name'),
-        ]);
-    }
+        if ((float) $pembayaran->Nominal <= 0) {
+            $pembayaran->update([
+                'Status' => 'Lunas',
+                'Metode_Pembayaran' => 'Gratis',
+                'Waktu_Bayar' => now(),
+            ]);
 
-    // PROSES PILIHAN METODE KE INSTRUKSI
-    public function prosesPilihanMetode(Request $request, int $idPembayaran)
-    {
-        $volunteerId = session('auth_id');
-        $pembayaran = Pembayaran::whereHas('pendaftaran', function ($q) use ($volunteerId) {
-            $q->where('ID_Volunteer', $volunteerId);
-        })->findOrFail($idPembayaran);
-
-        $pembayaran->update([
-            'Metode_Pembayaran' => $request->metode ?? 'QRIS',
-        ]);
-
-        return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran);
-    }
-
-    // HALAMAN INSTRUKSI PEMBAYARAN (FIGMA)
-    public function instruksiPembayaran(int $idPembayaran)
-    {
-        $volunteerId = session('auth_id');
-        $pembayaran = Pembayaran::with(['pendaftaran.kegiatan', 'pendaftaran.volunteer'])
-            ->whereHas('pendaftaran', function ($q) use ($volunteerId) {
-                $q->where('ID_Volunteer', $volunteerId);
-            })
-            ->findOrFail($idPembayaran);
-
-        if ($pembayaran->Status === 'Lunas') {
             return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran);
+        }
+
+        $snapToken = $pembayaran->Snap_Token;
+        $orderId = $pembayaran->Order_ID;
+        $midtransError = null;
+
+        if (! in_array($pembayaran->Status, ['Gagal', 'Kadaluarsa'], true)) {
+            try {
+                $snapData = $midtransService->createSnapTransaction($pembayaran);
+                $snapToken = $snapData['snap_token'];
+                $orderId = $snapData['order_id'];
+            } catch (Throwable $exception) {
+                $midtransError = $exception->getMessage();
+            }
         }
 
         return view('volunteer.instruksi-pembayaran', [
-            'pembayaran' => $pembayaran,
+            'pembayaran' => $pembayaran->refresh(),
             'pendaftaran' => $pembayaran->pendaftaran,
             'nama' => session('auth_name'),
+            'snapToken' => $snapToken,
+            'orderId' => $orderId,
+            'snapJsUrl' => $midtransService->snapJsUrl(),
+            'clientKey' => $midtransService->clientKey(),
+            'isProduction' => $midtransService->isProduction(),
+            'midtransError' => $midtransError,
         ]);
     }
 
-    // SIMULASI PEMBAYARAN SUKSES (MIDTRANS GATEWAY SIMULATOR)
-    public function simulasiPembayaranSukses(int $idPembayaran)
+    // SINKRONISASI STATUS DARI CALLBACK POPUP MIDTRANS SNAP (AJAX)
+    public function syncStatusMidtrans(int $idPembayaran, MidtransService $midtransService): JsonResponse
+    {
+        $pembayaran = $this->findOwnedPembayaran($idPembayaran);
+
+        if ($pembayaran->Status === 'Lunas') {
+            return response()->json([
+                'status' => 'Lunas',
+                'metode' => $pembayaran->Metode_Pembayaran,
+                'redirect_url' => route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran),
+            ]);
+        }
+
+        if (empty($pembayaran->Order_ID)) {
+            return response()->json([
+                'status' => $pembayaran->Status,
+                'message' => 'Order ID Midtrans belum dibuat.',
+            ], 422);
+        }
+
+        try {
+            $payload = $midtransService->getTransactionStatus($pembayaran->Order_ID);
+            $pembayaran = $midtransService->syncFromMidtransPayload($pembayaran, $payload);
+
+            return response()->json([
+                'status' => $pembayaran->Status,
+                'transaction_status' => $payload['transaction_status'] ?? null,
+                'metode' => $pembayaran->Metode_Pembayaran,
+                'redirect_url' => $pembayaran->Status === 'Lunas'
+                    ? route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran)
+                    : route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran),
+            ]);
+        } catch (Throwable $exception) {
+            return response()->json([
+                'status' => $pembayaran->Status,
+                'message' => $exception->getMessage(),
+            ], 502);
+        }
+    }
+
+    // CEK STATUS PEMBAYARAN KE MIDTRANS API & REDIRECT FINISH SNAP
+    public function cekStatusPembayaran(int $idPembayaran, MidtransService $midtransService): RedirectResponse
+    {
+        $pembayaran = $this->findOwnedPembayaran($idPembayaran);
+
+        if ($pembayaran->Status === 'Lunas') {
+            return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran)
+                ->with('success', 'Pembayaran kamu sudah terkonfirmasi lunas!');
+        }
+
+        if (empty($pembayaran->Order_ID)) {
+            return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
+                ->with('info', 'Klik tombol Bayar Sekarang untuk membuka jendela pembayaran Midtrans.');
+        }
+
+        try {
+            $payload = $midtransService->getTransactionStatus($pembayaran->Order_ID);
+            $pembayaran = $midtransService->syncFromMidtransPayload($pembayaran, $payload);
+
+            if ($pembayaran->Status === 'Lunas') {
+                return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran)
+                    ->with('success', 'Pembayaran via Midtrans berhasil diverifikasi!');
+            }
+
+            if (($payload['transaction_status'] ?? '') === 'not_selected') {
+                return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
+                    ->with('info', 'Kamu belum memilih metode pembayaran di Midtrans Snap. Silakan klik "Bayar Sekarang dengan Midtrans".');
+            }
+
+            if (in_array($pembayaran->Status, ['Gagal', 'Kadaluarsa'], true)) {
+                return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
+                    ->with('error', 'Transaksi sebelumnya berstatus '.$pembayaran->Status.'. Klik "Buat Ulang Sesi Pembayaran" untuk membayar ulang.');
+            }
+
+            return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
+                ->with('info', 'Status transaksi di Midtrans masih Menunggu pembayaran. Jika sudah menyelesaikan di Simulator/m-Banking, klik Cek Status lagi.');
+        } catch (Throwable $exception) {
+            return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
+                ->with('error', $exception->getMessage());
+        }
+    }
+
+    // BUAT ULANG SNAP TOKEN JIKA KADALUARSA / GAGAL / INGIN RESET METODE
+    public function regenerasiSnap(int $idPembayaran, MidtransService $midtransService): RedirectResponse
+    {
+        $pembayaran = $this->findOwnedPembayaran($idPembayaran);
+
+        if ($pembayaran->Status === 'Lunas') {
+            return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran);
+        }
+
+        try {
+            $midtransService->createSnapTransaction($pembayaran, true);
+
+            return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
+                ->with('success', 'Sesi pembayaran Midtrans baru berhasil dibuat. Silakan klik Bayar Sekarang.');
+        } catch (Throwable $exception) {
+            return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
+                ->with('error', $exception->getMessage());
+        }
+    }
+
+    protected function findOwnedPembayaran(int $idPembayaran): Pembayaran
     {
         $volunteerId = session('auth_id');
-        $pembayaran = Pembayaran::whereHas('pendaftaran', function ($q) use ($volunteerId) {
-            $q->where('ID_Volunteer', $volunteerId);
-        })->findOrFail($idPembayaran);
 
-        $pembayaran->update([
-            'Status' => 'Lunas',
-        ]);
-
-        return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran)
-            ->with('success', 'Pembayaran berhasil dikonfirmasi secara instan!');
+        return Pembayaran::with(['pendaftaran.kegiatan', 'pendaftaran.volunteer'])
+            ->whereHas('pendaftaran', function ($q) use ($volunteerId) {
+                $q->where('ID_Volunteer', $volunteerId);
+            })
+            ->findOrFail($idPembayaran);
     }
 
     // HALAMAN STRUK PEMBAYARAN BERHASIL (FIGMA)

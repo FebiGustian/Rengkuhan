@@ -206,8 +206,10 @@ body {
         <p class="page-subtitle">Pendaftaranmu telah dikonfirmasi. Sampai bertemu di kegiatan!</p>
 
         @php
-            $regNo = 'RR-TXN-' . date('Ymd', strtotime($pendaftaran->Tanggal_Pendaftaran)) . '-' . str_pad($pendaftaran->ID_Pendaftaran, 3, '0', STR_PAD_LEFT);
-            $waktuBayar = now()->translatedFormat('d F Y, H.i \W\I\B');
+            $regNo = $pembayaran->Order_ID ?: ('RR-TXN-' . date('Ymd', strtotime($pendaftaran->Tanggal_Pendaftaran)) . '-' . str_pad($pendaftaran->ID_Pendaftaran, 3, '0', STR_PAD_LEFT));
+            $waktuBayar = $pembayaran->Waktu_Bayar
+                ? \Carbon\Carbon::parse($pembayaran->Waktu_Bayar)->translatedFormat('d F Y, H.i \W\I\B')
+                : now()->translatedFormat('d F Y, H.i \W\I\B');
         @endphp
 
         <!-- KARTU SUKSES FIGMA -->
@@ -249,10 +251,10 @@ body {
 
             <div class="btn-action-group">
                 <a href="{{ route('volunteer.kegiatan.detail', $pendaftaran->ID_Kegiatan) }}" class="btn-secondary-receipt">
-                    Lihat Detail Pendaftaran
+                    Lihat Detail Kegiatan
                 </a>
-                <a href="{{ route('volunteer.dashboard') }}#kegiatan-saya" class="btn-primary-receipt">
-                    Lihat Riwayat Kegiatan
+                <a href="{{ route('volunteer.riwayat.pembayaran') }}" class="btn-primary-receipt">
+                    Lihat Riwayat Pembayaran
                 </a>
             </div>
         </div>

@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\PengurusController;
 use App\Http\Controllers\VolunteerController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +25,9 @@ Route::get('/register/mandala', [AuthController::class, 'showRegisterMandala'])-
 Route::post('/register/mandala', [AuthController::class, 'registerMandala']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+// Midtrans Webhook (Notification URL)
+Route::post('/midtrans/notification', MidtransWebhookController::class)->name('midtrans.notification');
+
 // Area Volunteer (Dilindungi Middleware)
 Route::middleware(['role:volunteer'])->prefix('dashboard/volunteer')->name('volunteer.')->group(function () {
     Route::get('/', [VolunteerController::class, 'dashboard'])->name('dashboard');
@@ -33,12 +36,14 @@ Route::middleware(['role:volunteer'])->prefix('dashboard/volunteer')->name('volu
     Route::get('/kegiatan/{idKegiatan}/daftar', [VolunteerController::class, 'formDaftarKegiatan'])->name('kegiatan.daftar.form');
     Route::post('/kegiatan/{idKegiatan}/daftar', [VolunteerController::class, 'submitDaftarKegiatan'])->name('kegiatan.daftar.submit');
 
-    // Pembayaran & Riwayat
+    // Pembayaran (Midtrans Snap) & Riwayat
     Route::get('/pembayaran', [VolunteerController::class, 'halamanPembayaran'])->name('pembayaran');
     Route::get('/pembayaran/{idPembayaran}/metode', [VolunteerController::class, 'pilihMetodePembayaran'])->name('pembayaran.metode');
     Route::post('/pembayaran/{idPembayaran}/metode', [VolunteerController::class, 'prosesPilihanMetode'])->name('pembayaran.proses');
     Route::get('/pembayaran/{idPembayaran}/instruksi', [VolunteerController::class, 'instruksiPembayaran'])->name('pembayaran.instruksi');
-    Route::post('/pembayaran/{idPembayaran}/simulasi-sukses', [VolunteerController::class, 'simulasiPembayaranSukses'])->name('pembayaran.simulasi.sukses');
+    Route::post('/pembayaran/{idPembayaran}/sync-status', [VolunteerController::class, 'syncStatusMidtrans'])->name('pembayaran.sync-status');
+    Route::match(['get', 'post'], '/pembayaran/{idPembayaran}/cek-status', [VolunteerController::class, 'cekStatusPembayaran'])->name('pembayaran.cek-status');
+    Route::post('/pembayaran/{idPembayaran}/regenerasi-snap', [VolunteerController::class, 'regenerasiSnap'])->name('pembayaran.regenerasi-snap');
     Route::get('/pembayaran/{idPembayaran}/sukses', [VolunteerController::class, 'pembayaranBerhasil'])->name('pembayaran.sukses');
     Route::post('/pembayaran/{idPembayaran}/konfirmasi', [VolunteerController::class, 'konfirmasiPembayaran'])->name('pembayaran.konfirmasi');
 
