@@ -155,6 +155,16 @@ body {
     line-height: 1.5;
 }
 
+.ai-error {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid #f1b9b9;
+    border-radius: 10px;
+    background: #fff1f1;
+    color: #9f2f2f;
+    font-size: 13px;
+}
+
 /* HASIL REKOMENDASI AI */
 .rekomendasi-table {
     width: 100%;
@@ -272,6 +282,10 @@ body {
         <h1 class="page-title">Generate RAB dengan AI</h1>
         <p class="page-subtitle">Susun rekomendasi anggaran kegiatan otomatis, lalu periksa kembali sebelum disimpan.</p>
 
+        @if($generateError)
+            <div class="ai-error" role="alert">{{ $generateError }}</div>
+        @endif
+
         <div class="ai-rab-grid">
 
             <!-- FORM GENERATOR KIRI FIGMA -->
@@ -297,10 +311,7 @@ body {
 
                     <div class="form-group">
                         <label>Catatan kebutuhan biaya khusus</label>
-                        <textarea name="catatan_biaya" rows="4" class="ai-textarea" placeholder="Konsumsi: 20 porsi&#10;Alat tulis: 20 paket&#10;Buku bacaan: 10 buah&#10;Transportasi: 1 perjalanan">Konsumsi: {{ $kegiatan->Kuota ?? 20 }} porsi
-Alat tulis: {{ $kegiatan->Kuota ?? 20 }} paket
-Buku bacaan: 15 buah
-Transportasi & Operasional</textarea>
+                        <textarea name="catatan_biaya" rows="4" class="ai-textarea" placeholder="Konsumsi: 20 porsi&#10;Alat tulis: 20 paket&#10;Buku bacaan: 10 buah&#10;Transportasi: 1 perjalanan">{{ old('catatan_biaya', 'Konsumsi: ' . ($kegiatan->Kuota ?? 20) . " porsi\nAlat tulis: " . ($kegiatan->Kuota ?? 20) . " paket\nBuku bacaan: 15 buah\nTransportasi & Operasional") }}</textarea>
                     </div>
 
                     <button type="submit" class="btn-generate-ai">
