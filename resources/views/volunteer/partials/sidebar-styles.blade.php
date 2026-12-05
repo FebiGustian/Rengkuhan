@@ -19,8 +19,8 @@
 }
 
 .volunteer-sidebar .brand img {
-    width: 155px;
-    max-height: 65px;
+    width: 190px;
+    max-height: 76px;
     object-fit: contain;
 }
 
@@ -88,7 +88,7 @@
     transform: rotate(180deg);
 }
 
-.volunteer-sidebar .volunteer-history-items {
+.volunteer-sidebar .volunteer-submenu {
     display: none;
     flex-direction: column;
     gap: 4px;
@@ -96,11 +96,11 @@
     padding-left: 20px;
 }
 
-.volunteer-sidebar .volunteer-menu-dropdown.open .volunteer-history-items {
+.volunteer-sidebar .volunteer-menu-dropdown.open .volunteer-submenu {
     display: flex;
 }
 
-.volunteer-sidebar .volunteer-history-items a {
+.volunteer-sidebar .volunteer-submenu a {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -112,42 +112,10 @@
     text-decoration: none;
 }
 
-.volunteer-sidebar .volunteer-history-items a:hover,
-.volunteer-sidebar .volunteer-history-items a.active {
+.volunteer-sidebar .volunteer-submenu a:hover,
+.volunteer-sidebar .volunteer-submenu a.active {
     background: #867ab9;
     color: #fff;
-}
-
-.volunteer-sidebar .volunteer-logout {
-    margin-top: auto;
-    padding-top: 16px;
-    border-top: 1px solid rgba(85, 68, 122, 0.2);
-}
-
-.volunteer-sidebar .volunteer-logout button {
-    display: flex;
-    width: 100%;
-    min-height: 38px;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 14px;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: #55447a;
-    font: 600 12px 'Segoe UI', Arial, sans-serif;
-    text-align: left;
-    cursor: pointer;
-}
-
-.volunteer-sidebar .volunteer-logout svg {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 16px;
-}
-
-.volunteer-sidebar .volunteer-logout button:hover {
-    background: rgba(93, 70, 146, 0.12);
 }
 
 @media (max-width: 860px) {
@@ -172,7 +140,7 @@
         position: relative;
     }
 
-    .volunteer-sidebar .volunteer-history-items {
+    .volunteer-sidebar .volunteer-submenu {
         position: absolute;
         top: 100%;
         left: 0;

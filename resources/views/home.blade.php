@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to Rengkuhan</title>
+    <title>Welcome to Aksiara</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -164,7 +164,7 @@
                 class="main-logo"
             >
             <span class="tag">VOLUNTEER COMMUNITY</span>
-            <h1>Welcome to<br>Rengkuhan</h1>
+            <h1>Welcome to<br>Aksiara</h1>
             <p>
                 Bergabunglah bersama komunitas Ranah Rengkuh.
                 Mulai perjalananmu untuk berbagi, bergerak,
@@ -181,7 +181,7 @@
                 <label for="role">Login sebagai</label>
                 <select name="role" id="role" required>
                     <option value="">Pilih role</option>
-                    <option value="mandala">Pengurus</option>
+                    <option value="mandala">Mandala</option>
                     <option value="volunteer">Volunteer</option>
                 </select>
 

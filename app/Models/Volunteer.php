@@ -22,6 +22,7 @@ class Volunteer extends Model
         'Password',
         'No_Telpon',
         'Email',
+        'Foto_Profil',
     ];
 
     protected $hidden = [

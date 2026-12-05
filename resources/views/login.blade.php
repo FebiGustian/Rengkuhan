@@ -91,7 +91,7 @@
 <body>
     <main class="container">
         <section class="intro">
-            <h1>Welcome to<br>Rengkuhan</h1>
+            <h1>Welcome to<br>Aksiara</h1>
             <p>Bersama Ranah Rengkuh, mari bergerak dan memberikan dampak positif untuk sesama.</p>
         </section>
 
@@ -127,7 +127,7 @@
                 </div>
             @elseif ($role === 'mandala')
                 <div style="text-align:center; margin-top:20px; font-size:14px; color:#77758b;">
-                    Belum punya akun pengurus?
+                    Belum punya akun Mandala?
                     <a href="{{ url('/register/mandala') }}"
                        style="color:#6555c9; font-weight:bold; text-decoration:none;">
                         Buat akun Mandala

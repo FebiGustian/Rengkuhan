@@ -140,6 +140,8 @@ body {
     gap: 8px;
     font-size: 13px;
     font-weight: 700;
+    color: inherit;
+    text-decoration: none;
 }
 
 .user-avatar {
@@ -151,6 +153,30 @@ body {
     place-items: center;
     font-size: 13px;
     color: #5d4692;
+    overflow: hidden;
+}
+
+.user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.notification-menu { position: relative; }
+.notification-menu summary { list-style: none; cursor: pointer; position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #3b2a68; }
+.notification-menu summary::-webkit-details-marker { display: none; }
+.notification-menu summary:hover { background: rgba(255, 255, 255, .3); }
+.notification-menu summary svg { width: 20px; height: 20px; }
+.notification-count { position: absolute; top: -2px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 10px; display: grid; place-items: center; background: #a93d5d; color: #fff; font-size: 10px; font-weight: 800; }
+.notification-panel { position: absolute; top: calc(100% + 9px); right: 0; z-index: 20; width: min(340px, calc(100vw - 24px)); padding: 12px; border: 1px solid #e4def0; border-radius: 12px; background: #fff; box-shadow: 0 12px 32px rgba(45, 34, 84, .18); color: #3b2f66; }
+.notification-panel h3 { margin: 2px 4px 8px; color: #3b2a68; font-size: 14px; }
+.notification-item { display: block; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: transparent; color: #4b3d73; text-align: left; cursor: pointer; }
+.notification-item:hover { background: #f4f1fb; }
+.notification-item.unread { background: #f0edfa; }
+.notification-item strong { display: block; font-size: 12px; }
+.notification-item span { display: block; margin-top: 3px; font-size: 11px; line-height: 1.4; }
+.notification-item time { display: block; margin-top: 5px; color: #887e9d; font-size: 10px; }
+.notification-empty { padding: 12px 8px; color: #817693; font-size: 12px;
 }
 
 .content {
@@ -400,13 +426,14 @@ tr:hover td {
     .main { margin-left: 0; }
 }
 </style>
+    @include('partials.mandala-sidebar-consistency')
 </head>
 
 <body>
 
 <aside class="sidebar">
     <div class="brand">
-        <img src="{{ asset('images/logo-aksiara.png') }}" alt="Ranah Rengkuh">
+        <a href="{{ route('pengurus.dashboard') }}" aria-label="Dashboard Mandala"><img src="{{ asset('images/logo-aksiara.png') }}" alt="Ranah Rengkuh"></a>
         <span class="brand-label">MANAJEMEN · MANDALA</span>
     </div>
 
@@ -439,21 +466,11 @@ tr:hover td {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
             <span>Kelola Bagan Akun (COA)</span>
         </a>
-    <a href="{{ route('pengurus.profil') }}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            <span>Edit Profil Akun</span>
+        <a href="{{ route('pengurus.transaksi-lain.index') }}" class="{{ request()->routeIs('pengurus.transaksi-lain.*') ? 'active' : '' }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg>
+            <span>Transaksi Lain-Lain</span>
         </a>
     </nav>
-
-    <div class="logout-box">
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                <span>Log Out</span>
-            </button>
-        </form>
-    </div>
 </aside>
 
 <main class="main">
@@ -464,11 +481,26 @@ tr:hover td {
         </div>
 
         <div class="topbar-right">
-            <span style="font-size: 16px;">🔔</span>
-            <div class="user-profile">
-                <span class="user-avatar">👤</span>
-                <span>{{ strtoupper($nama) }}</span>
-            </div>
+            <details class="notification-menu">
+                <summary aria-label="Notifikasi" title="Notifikasi">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+                    @if ($notifikasiBelumDibaca > 0)<span class="notification-count">{{ $notifikasiBelumDibaca > 9 ? '9+' : $notifikasiBelumDibaca }}</span>@endif
+                </summary>
+                <div class="notification-panel">
+                    <h3>Notifikasi</h3>
+                    @forelse ($notifikasiList as $notifikasi)
+                        <form method="POST" action="{{ route('pengurus.notifikasi.buka', $notifikasi->ID_Notifikasi) }}">
+                            @csrf
+                            <button type="submit" class="notification-item {{ $notifikasi->Dibaca_Pada ? '' : 'unread' }}">
+                                <strong>{{ $notifikasi->Judul }}</strong><span>{{ $notifikasi->Pesan }}</span><time>{{ $notifikasi->created_at->diffForHumans() }}</time>
+                            </button>
+                        </form>
+                    @empty
+                        <div class="notification-empty">Belum ada notifikasi pembayaran.</div>
+                    @endforelse
+                </div>
+            </details>
+            @include('partials.account-profile-menu', ['role' => 'mandala', 'name' => $nama, 'profile' => $pengurus])
         </div>
     </header>
 

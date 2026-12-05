@@ -22,6 +22,8 @@ body {
 .brand-label { display: block; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; color: #55447a; margin: 6px 0 16px; text-transform: uppercase; }
 .menu { display: flex; flex-direction: column; gap: 6px; }
 .menu a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; color: #55447a; text-decoration: none; font-size: 13px; font-weight: 600; transition: all .2s; }
+.menu a[href*="transaksi-lain"] { padding: 8px 10px; font-size: 12px; gap: 8px; }
+.menu a[href*="transaksi-lain"] svg { width: 16px; height: 16px; flex: 0 0 16px; }
 .menu a:hover, .menu a.active { background: #5d4692; color: white; }
 .logout-box { margin-top: 24px; padding-top: 20px; border-top: 1px solid rgba(85, 68, 122, 0.15); margin-bottom: 8px; }
 .logout-box button { width: 100%; border: none; background: transparent; color: #55447a; display: flex; align-items: center; gap: 12px; padding: 11px 14px; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 10px; }
@@ -113,6 +115,60 @@ tr:hover td { background: #faf9fe; }
 .status-menunggu { background: #fff4d9; color: #925c04; }
 .status-verifikasi { background: #d7ecff; color: #0c5460; }
 
+.payment-filter-panel {
+    margin-bottom: 22px;
+    padding: 20px 24px;
+    border: 1px solid #ebe4f7;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgba(60, 45, 110, 0.04);
+}
+
+.payment-filter-form {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(0, .8fr) minmax(0, .7fr);
+    gap: 14px;
+    align-items: end;
+}
+
+.payment-filter-field { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
+.payment-filter-field label { color: #4b3977; font-size: 12px; font-weight: 700; }
+.payment-filter-field input,
+.payment-filter-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 11px 14px;
+    border: 1px solid #dcd3ee;
+    border-radius: 9px;
+    outline: none;
+    background: #fff;
+    color: #3b2a68;
+    font-size: 13px;
+}
+
+.payment-filter-submit,
+.payment-filter-reset {
+    display: flex;
+    min-width: 0;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.payment-filter-submit { border: 0; background: #867ab9; color: #fff; cursor: pointer; }
+.payment-filter-reset { border: 1px solid #dcd3ee; color: #6a5c8e; }
+
+.payment-filter-submit:hover { background: #7567aa; }
+.payment-filter-reset:hover { background: #f7f5fc; }
+
 .btn-action-verify {
     padding: 4px 10px;
     font-size: 11px;
@@ -130,14 +186,26 @@ tr:hover td { background: #faf9fe; }
     .sidebar { position: relative; width: 100%; }
     .main { margin-left: 0; }
 }
+
+@media(max-width: 1180px) {
+    .payment-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .payment-filter-search { grid-column: 1 / -1; }
+}
+
+@media(max-width: 560px) {
+    .payment-filter-panel { padding: 16px; }
+    .payment-filter-form { grid-template-columns: 1fr; }
+    .payment-filter-search { grid-column: auto; }
+}
 </style>
+    @include('partials.mandala-sidebar-consistency')
 </head>
 
 <body>
 
 <aside class="sidebar">
     <div class="brand">
-        <img src="{{ asset('images/logo-aksiara.png') }}" alt="Ranah Rengkuh">
+        <a href="{{ route('pengurus.dashboard') }}" aria-label="Dashboard Mandala"><img src="{{ asset('images/logo-aksiara.png') }}" alt="Ranah Rengkuh"></a>
         <span class="brand-label">MANAJEMEN · MANDALA</span>
     </div>
 
@@ -162,29 +230,19 @@ tr:hover td { background: #faf9fe; }
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
             Rekap Pembayaran
         </a>
-        <a href="{{ route('pengurus.coa.index') }}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-            COA (Chart of Accounts)
-        </a>
         <a href="{{ route('pengurus.generate.rab.ai') }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             Generate RAB AI
         </a>
-    <a href="{{ route('pengurus.profil') }}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            <span>Edit Profil Akun</span>
+        <a href="{{ route('pengurus.coa.index') }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            COA (Chart of Accounts)
+        </a>
+        <a href="{{ route('pengurus.transaksi-lain.index') }}" class="{{ request()->routeIs('pengurus.transaksi-lain.*') ? 'active' : '' }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg>
+            <span>Transaksi Lain-Lain</span>
         </a>
     </nav>
-
-    <div class="logout-box">
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                Log Out
-            </button>
-        </form>
-    </div>
 </aside>
 
 <main class="main">
@@ -194,13 +252,7 @@ tr:hover td { background: #faf9fe; }
             <span>Manajemen / </span> Rekap Pembayaran
         </div>
 
-        <div class="topbar-right">
-            <span style="font-size: 16px;">🔔</span>
-            <div class="user-profile">
-                <span class="user-avatar">👤</span>
-                <span>{{ strtoupper($nama) }}</span>
-            </div>
-        </div>
+        @include('partials.account-header-actions', ['role' => 'mandala'])
     </header>
 
     <div class="content">
@@ -226,26 +278,25 @@ tr:hover td { background: #faf9fe; }
         </div>
 
         <!-- FILTER REKAP PEMBAYARAN -->
-        <div style="background: #ffffff; border: 1px solid #ebe4f7; border-radius: 16px; padding: 18px 24px; margin-bottom: 22px; box-shadow: 0 4px 18px rgba(60, 45, 110, 0.04);">
-            <form method="GET" action="{{ route('pengurus.rekap.pembayaran') }}" style="display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap;">
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                    <label style="font-size: 12px; font-weight: 700; color: #4b3977;">Pencarian</label>
-                    <input type="text" name="search" value="{{ $filterSearch ?? '' }}" placeholder="Cari nama volunteer / kegiatan..." style="padding: 10px 14px; border-radius: 9px; border: 1px solid #dcd3ee; font-size: 13px; color: #3b2a68; outline: none; min-width: 240px;">
+        <div class="payment-filter-panel">
+            <form method="GET" action="{{ route('pengurus.rekap.pembayaran') }}" class="payment-filter-form">
+                <div class="payment-filter-field payment-filter-search">
+                    <label for="payment-search">Pencarian</label>
+                    <input id="payment-search" type="text" name="search" value="{{ $filterSearch ?? '' }}" placeholder="Cari nama volunteer / kegiatan...">
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                    <label style="font-size: 12px; font-weight: 700; color: #4b3977;">Status Pembayaran</label>
-                    <select name="status" style="padding: 10px 14px; border-radius: 9px; border: 1px solid #dcd3ee; font-size: 13px; color: #3b2a68; outline: none;">
+                <div class="payment-filter-field">
+                    <label for="payment-status">Status Pembayaran</label>
+                    <select id="payment-status" name="status">
                         <option value="all">Semua Status</option>
                         <option value="Lunas" {{ ($filterStatus ?? '') == 'Lunas' ? 'selected' : '' }}>Lunas</option>
-                        <option value="Menunggu Verifikasi" {{ ($filterStatus ?? '') == 'Menunggu Verifikasi' ? 'selected' : '' }}>Menunggu Verifikasi</option>
-                        <option value="Menunggu" {{ ($filterStatus ?? '') == 'Menunggu' ? 'selected' : '' }}>Menunggu Pembayaran</option>
+                        <option value="Menunggu" {{ in_array($filterStatus ?? '', ['Menunggu', 'Menunggu Verifikasi'], true) ? 'selected' : '' }}>Menunggu Pembayaran</option>
                     </select>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                    <label style="font-size: 12px; font-weight: 700; color: #4b3977;">Metode</label>
-                    <select name="metode" style="padding: 10px 14px; border-radius: 9px; border: 1px solid #dcd3ee; font-size: 13px; color: #3b2a68; outline: none;">
+                <div class="payment-filter-field">
+                    <label for="payment-method">Metode</label>
+                    <select id="payment-method" name="metode">
                         <option value="all">Semua Metode</option>
                         <option value="QRIS" {{ ($filterMetode ?? '') == 'QRIS' ? 'selected' : '' }}>QRIS</option>
                         <option value="Virtual Account BCA" {{ ($filterMetode ?? '') == 'Virtual Account BCA' ? 'selected' : '' }}>VA BCA</option>
@@ -255,11 +306,11 @@ tr:hover td { background: #faf9fe; }
                     </select>
                 </div>
 
-                <button type="submit" style="padding: 10px 20px; background: #867ab9; color: #ffffff; border: none; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                <button type="submit" class="payment-filter-submit">
                     Filter
                 </button>
 
-                <a href="{{ route('pengurus.rekap.pembayaran') }}" style="padding: 10px 16px; border-radius: 9px; border: 1px solid #dcd3ee; color: #6a5c8e; font-size: 13px; font-weight: 600; text-decoration: none;">
+                <a href="{{ route('pengurus.rekap.pembayaran') }}" class="payment-filter-reset">
                     Reset
                 </a>
             </form>
@@ -276,7 +327,6 @@ tr:hover td { background: #faf9fe; }
                             <th>Nominal</th>
                             <th>Metode</th>
                             <th>Status</th>
-                            <th>Aksi Verifikasi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -293,28 +343,19 @@ tr:hover td { background: #faf9fe; }
                                 <td>{{ $bayar->Metode_Pembayaran ?? 'QRIS' }}</td>
                                 <td>
                                     @if($bayar->Status === 'Lunas')
-                                        <span class="status-badge status-lunas">Berhasil (Lunas)</span>
+                                        <span class="status-badge status-lunas">Terverifikasi</span>
                                     @elseif($bayar->Status === 'Menunggu Verifikasi')
-                                        <span class="status-badge status-verifikasi">Menunggu Verifikasi</span>
+                                        <span class="status-badge status-verifikasi">Menunggu konfirmasi</span>
+                                    @elseif($bayar->Status === 'Menunggu')
+                                        <span class="status-badge status-menunggu">Menunggu pembayaran</span>
                                     @else
-                                        <span class="status-badge status-menunggu">Menunggu Pembayaran</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if($bayar->Status !== 'Lunas')
-                                        <form method="POST" action="{{ route('pengurus.pembayaran.verifikasi', $bayar->ID_Pembayaran) }}" style="display:inline-flex; gap: 4px;">
-                                            @csrf
-                                            <button type="submit" name="status" value="Lunas" class="btn-action-verify btn-acc">Setujui</button>
-                                            <button type="submit" name="status" value="Ditolak" class="btn-action-verify btn-reject">Tolak</button>
-                                        </form>
-                                    @else
-                                        <span style="font-size: 11px; color: #17834a; font-weight: 700;">✓ Terverifikasi</span>
+                                        <span class="status-badge status-menunggu">{{ $bayar->Status }}</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" style="text-align: center; padding: 24px; color: #8e82ad;">
+                                <td colspan="6" style="text-align: center; padding: 24px; color: #8e82ad;">
                                     Belum ada transaksi pembayaran.
                                 </td>
                             </tr>

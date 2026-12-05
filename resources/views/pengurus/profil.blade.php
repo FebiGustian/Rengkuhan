@@ -153,6 +153,16 @@ body {
     place-items: center;
     font-size: 13px;
     color: #5d4692;
+    overflow: hidden;
+}
+
+.user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.user-profile { color: inherit; text-decoration: none; }
+.profile-photo-preview { width: 94px; height: 94px; border: 3px solid #e8e2f6; border-radius: 50%; object-fit: cover; background: #f3f0fa; }
+.profile-photo-placeholder { width: 94px; height: 94px; font-size: 30px; }
+.profile-photo-field { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 20px; }
+.profile-photo-field label { display: block; color: #4b387e; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.profile-photo-help { display: block; margin-top: 6px; color: #857b99; font-size: 11px;
 }
 
 .content {
@@ -261,13 +271,14 @@ body {
     .main { margin-left: 0; }
 }
 </style>
+    @include('partials.mandala-sidebar-consistency')
 </head>
 
 <body>
 
 <aside class="sidebar">
     <div class="brand">
-        <img src="{{ asset('images/logo-aksiara.png') }}" alt="Aksiara">
+        <a href="{{ route('pengurus.dashboard') }}" aria-label="Dashboard Mandala"><img src="{{ asset('images/logo-aksiara.png') }}" alt="Aksiara"></a>
         <span class="brand-label">MANAJEMEN · MANDALA</span>
     </div>
 
@@ -300,21 +311,11 @@ body {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
             <span>Kelola Bagan Akun (COA)</span>
         </a>
-        <a href="{{ route('pengurus.profil') }}" class="active">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            <span>Edit Profil Akun</span>
+        <a href="{{ route('pengurus.transaksi-lain.index') }}" class="{{ request()->routeIs('pengurus.transaksi-lain.*') ? 'active' : '' }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg>
+            <span>Transaksi Lain-Lain</span>
         </a>
     </nav>
-
-    <div class="logout-box">
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                <span>Log Out</span>
-            </button>
-        </form>
-    </div>
 </aside>
 
 <main class="main">
@@ -324,13 +325,7 @@ body {
             <span>Manajemen / </span> Profil & Akun Mandala
         </div>
 
-        <div class="topbar-right">
-            <span style="font-size: 16px;">🔔</span>
-            <a href="{{ route('pengurus.profil') }}" style="text-decoration: none; color: inherit;" class="user-profile">
-                <span class="user-avatar">👤</span>
-                <span>{{ strtoupper($nama) }}</span>
-            </a>
-        </div>
+        @include('partials.account-header-actions', ['role' => 'mandala'])
     </header>
 
     <div class="content">
@@ -351,8 +346,23 @@ body {
         @endif
 
         <div class="profile-card">
-            <form method="POST" action="{{ route('pengurus.profil.update') }}">
+            <form method="POST" action="{{ route('pengurus.profil.update') }}" enctype="multipart/form-data">
                 @csrf
+
+                <div class="profile-photo-field">
+                    @if ($mandala->Foto_Profil)
+                        <img class="profile-photo-preview" id="profile-photo-preview" src="{{ asset('storage/'.$mandala->Foto_Profil) }}" alt="Foto profil saat ini">
+                    @else
+                        <img class="profile-photo-preview" id="profile-photo-preview" src="" alt="Preview foto profil" hidden>
+                        <span class="user-avatar profile-photo-placeholder" id="profile-photo-placeholder">{{ strtoupper(substr($mandala->Nama, 0, 1)) }}</span>
+                    @endif
+                    <div>
+                        <label for="foto_profil">Foto profil Mandala</label>
+                        <input type="file" name="foto_profil" id="foto_profil" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                        <span class="profile-photo-help">JPG, JPEG, PNG, atau WEBP. Maksimal 3 MB.</span>
+                        @error('foto_profil')<span class="alert-error">{{ $message }}</span>@enderror
+                    </div>
+                </div>
 
                 <div class="form-grid">
                     <div class="form-group">
@@ -395,5 +405,16 @@ body {
     </div>
 </main>
 
+<script>
+    document.getElementById('foto_profil').addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const preview = document.getElementById('profile-photo-preview');
+        preview.src = URL.createObjectURL(file);
+        preview.hidden = false;
+        document.getElementById('profile-photo-placeholder')?.setAttribute('hidden', 'hidden');
+    });
+</script>
 </body>
 </html>

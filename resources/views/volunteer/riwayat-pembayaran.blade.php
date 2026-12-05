@@ -158,13 +158,7 @@ tr:hover td { background: #faf9fe; }
             <span>Volunteer / </span> Riwayat Pembayaran Berhasil
         </div>
 
-        <div class="topbar-right">
-            <span style="font-size: 16px;">🔔</span>
-            <div class="user-profile">
-                <span class="user-avatar">👤</span>
-                <span>{{ strtoupper($nama) }}</span>
-            </div>
-        </div>
+        @include('partials.account-header-actions', ['role' => 'volunteer'])
     </header>
 
     <div class="content">
@@ -214,7 +208,7 @@ tr:hover td { background: #faf9fe; }
                                 </td>
                                 <td>
                                     <a href="{{ route('volunteer.pembayaran.sukses', $bayar->ID_Pembayaran) }}" class="btn-struk">
-                                        Lihat Struk
+                                        Lihat Nota
                                     </a>
                                 </td>
                             </tr>

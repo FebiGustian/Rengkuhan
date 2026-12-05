@@ -3,14 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kegiatan;
+use App\Models\Notifikasi;
 use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use App\Models\Volunteer;
 use App\Services\MidtransService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 class VolunteerController extends Controller
@@ -45,6 +48,18 @@ class VolunteerController extends Controller
         $menungguPembayaran = Pembayaran::whereHas('pendaftaran', function ($q) use ($volunteerId) {
             $q->where('ID_Volunteer', $volunteerId);
         })->whereIn('Status', ['Menunggu', 'Menunggu Verifikasi'])->count();
+        $notifikasiList = Notifikasi::query()
+            ->where('Penerima_Tipe', 'volunteer')
+            ->where('Penerima_ID', $volunteerId)
+            ->orderByDesc('created_at')
+            ->orderByDesc('ID_Notifikasi')
+            ->limit(5)
+            ->get();
+        $notifikasiBelumDibaca = Notifikasi::query()
+            ->where('Penerima_Tipe', 'volunteer')
+            ->where('Penerima_ID', $volunteerId)
+            ->whereNull('Dibaca_Pada')
+            ->count();
 
         return view('dashboard', [
             'roleLabel' => 'Volunteer',
@@ -57,6 +72,8 @@ class VolunteerController extends Controller
             'totalDiikuti' => $totalDiikuti,
             'totalSelesai' => $totalSelesai,
             'menungguPembayaran' => $menungguPembayaran,
+            'notifikasiList' => $notifikasiList,
+            'notifikasiBelumDibaca' => $notifikasiBelumDibaca,
         ]);
     }
 
@@ -385,7 +402,7 @@ class VolunteerController extends Controller
     }
 
     // HALAMAN STRUK PEMBAYARAN BERHASIL (FIGMA)
-    public function pembayaranBerhasil(int $idPembayaran)
+    public function pembayaranBerhasil(int $idPembayaran, MidtransService $midtransService)
     {
         $volunteerId = session('auth_id');
         $pembayaran = Pembayaran::with(['pendaftaran.kegiatan', 'pendaftaran.volunteer'])
@@ -393,6 +410,8 @@ class VolunteerController extends Controller
                 $q->where('ID_Volunteer', $volunteerId);
             })
             ->findOrFail($idPembayaran);
+
+        $midtransService->ensureMandalaPaymentNotification($pembayaran);
 
         return view('volunteer.pembayaran-berhasil', [
             'pembayaran' => $pembayaran,
@@ -504,7 +523,17 @@ class VolunteerController extends Controller
         return back()->with('success', 'Konfirmasi pembayaran berhasil dikirim! Menunggu verifikasi pengurus.');
     }
 
-    public function updateProfil(Request $request)
+    public function profil(): View
+    {
+        $volunteer = Volunteer::findOrFail(session('auth_id'));
+
+        return view('volunteer.profil', [
+            'volunteer' => $volunteer,
+            'nama' => session('auth_name'),
+        ]);
+    }
+
+    public function updateProfil(Request $request): RedirectResponse
     {
         $volunteerId = session('auth_id');
         $volunteer = Volunteer::findOrFail($volunteerId);
@@ -512,12 +541,22 @@ class VolunteerController extends Controller
         $validated = $request->validate([
             'nama' => 'required|string|max:100',
             'no_telpon' => 'required|string|max:20',
+            'foto_profil' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ]);
 
-        $volunteer->update([
-            'Nama' => $validated['nama'],
-            'No_Telpon' => $validated['no_telpon'],
-        ]);
+        $fotoLama = $volunteer->Foto_Profil;
+        $volunteer->Nama = $validated['nama'];
+        $volunteer->No_Telpon = $validated['no_telpon'];
+
+        if ($request->hasFile('foto_profil')) {
+            $volunteer->Foto_Profil = $request->file('foto_profil')->store('profil/volunteer', 'public');
+        }
+
+        $volunteer->save();
+
+        if ($request->hasFile('foto_profil') && $fotoLama) {
+            Storage::disk('public')->delete($fotoLama);
+        }
 
         session(['auth_name' => $volunteer->Nama]);
 

@@ -6,6 +6,7 @@ use App\Models\Coa;
 use App\Models\DetailRab;
 use App\Models\Kegiatan;
 use App\Models\Mandala;
+use App\Models\Notifikasi;
 use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use App\Models\Rab;
@@ -17,7 +18,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class PengurusController extends Controller
 {
@@ -45,6 +48,18 @@ class PengurusController extends Controller
         $menungguPembayaran = Pembayaran::where('Status', '!=', 'Lunas')->sum('Nominal');
         $pembayaranBerhasilCount = Pembayaran::where('Status', 'Lunas')->count();
         $pembayaranMenungguCount = Pembayaran::where('Status', '!=', 'Lunas')->count();
+        $notifikasiList = Notifikasi::query()
+            ->where('Penerima_Tipe', 'mandala')
+            ->where('Penerima_ID', $mandalaId)
+            ->orderByDesc('created_at')
+            ->orderByDesc('ID_Notifikasi')
+            ->limit(5)
+            ->get();
+        $notifikasiBelumDibaca = Notifikasi::query()
+            ->where('Penerima_Tipe', 'mandala')
+            ->where('Penerima_ID', $mandalaId)
+            ->whereNull('Dibaca_Pada')
+            ->count();
 
         return view('dashboard-pengurus', [
             'pengurus' => $pengurus,
@@ -58,6 +73,8 @@ class PengurusController extends Controller
             'pembayaranMenungguCount' => $pembayaranMenungguCount,
             'pendaftaranTerbaru' => $pendaftaranTerbaru,
             'kegiatanAkanDatang' => $kegiatanAkanDatang,
+            'notifikasiList' => $notifikasiList,
+            'notifikasiBelumDibaca' => $notifikasiBelumDibaca,
         ]);
     }
 
@@ -142,6 +159,27 @@ class PengurusController extends Controller
                 'ID_Kegiatan' => $kegiatan->ID_Kegiatan,
                 'Tanggal' => now()->toDateString(),
             ]);
+
+            $timestamp = now();
+            $notifikasiList = Volunteer::query()
+                ->select('ID_Volunteer')
+                ->get()
+                ->map(fn (Volunteer $volunteer): array => [
+                    'Penerima_Tipe' => 'volunteer',
+                    'Penerima_ID' => $volunteer->ID_Volunteer,
+                    'Kunci_Unik' => 'kegiatan-'.$kegiatan->ID_Kegiatan,
+                    'Judul' => 'Kegiatan baru',
+                    'Pesan' => $kegiatan->Nama_Kegiatan.' telah ditambahkan.',
+                    'URL' => route('volunteer.kegiatan.detail', $kegiatan->ID_Kegiatan, false),
+                    'Dibaca_Pada' => null,
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ])
+                ->all();
+
+            if ($notifikasiList !== []) {
+                Notifikasi::insert($notifikasiList);
+            }
         });
 
         return redirect()->route('pengurus.kegiatan.index')
@@ -311,7 +349,11 @@ class PengurusController extends Controller
         }
 
         if ($request->filled('status') && $request->status !== 'all') {
-            $query->where('Status', $request->status);
+            if (in_array($request->status, ['Menunggu', 'Menunggu Verifikasi'], true)) {
+                $query->whereIn('Status', ['Menunggu', 'Menunggu Verifikasi']);
+            } else {
+                $query->where('Status', $request->status);
+            }
         }
 
         if ($request->filled('metode') && $request->metode !== 'all') {
@@ -530,21 +572,24 @@ class PengurusController extends Controller
     }
 
     // 8. MANAJEMEN COA (CHART OF ACCOUNTS) - HALAMAN BARU MANDALA
-    public function indexCoa()
+    public function indexCoa(Request $request): View
     {
         $coaList = Coa::withCount('jurnalUmum')->orderBy('ID_Akun', 'asc')->get();
+        $editId = $request->query('edit');
+        $editCoa = $editId === null ? null : Coa::findOrFail($editId);
 
         return view('pengurus.coa-index', [
             'coaList' => $coaList,
+            'editCoa' => $editCoa,
             'nama' => session('auth_name'),
         ]);
     }
 
-    public function storeCoa(Request $request)
+    public function storeCoa(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'nama_akun' => 'required|string|max:100',
-            'jenis_akun' => 'required|string|max:50',
+            'jenis_akun' => ['required', Rule::in(['Aset', 'Modal', 'Pendapatan'])],
             'posisi' => 'required|in:Debit,Kredit',
         ]);
 
@@ -557,22 +602,31 @@ class PengurusController extends Controller
         return back()->with('success', 'Akun COA baru berhasil ditambahkan!');
     }
 
-    public function destroyCoa(int $id)
+    public function updateCoa(Request $request, int $id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nama_akun' => ['required', 'string', 'max:100'],
+            'jenis_akun' => ['required', Rule::in(['Aset', 'Modal', 'Pendapatan'])],
+            'posisi' => ['required', Rule::in(['Debit', 'Kredit'])],
+        ]);
+
+        $coa = Coa::findOrFail($id);
+        $coa->update([
+            'Nama_Akun' => $validated['nama_akun'],
+            'Jenis_Akun' => $validated['jenis_akun'],
+            'Posisi' => $validated['posisi'],
+        ]);
+
+        return redirect()->route('pengurus.coa.index')
+            ->with('success', 'Akun COA berhasil diperbarui.');
+    }
+
+    public function destroyCoa(int $id): RedirectResponse
     {
         $coa = Coa::findOrFail($id);
         $coa->delete();
 
         return back()->with('success', 'Akun COA berhasil dihapus.');
-    }
-
-    public function verifikasiPembayaran(Request $request, int $idPembayaran)
-    {
-        $pembayaran = Pembayaran::findOrFail($idPembayaran);
-        $pembayaran->update([
-            'Status' => $request->status,
-        ]);
-
-        return back()->with('success', 'Status pembayaran berhasil diubah menjadi: '.$request->status);
     }
 
     public function destroyKegiatan(int $id)
@@ -606,6 +660,7 @@ class PengurusController extends Controller
             'no_telpon' => 'required|string|max:20',
             'jabatan' => 'required|string|max:100',
             'password' => 'nullable|string|min:8|confirmed',
+            'foto_profil' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ], [
             'nama.required' => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -624,7 +679,16 @@ class PengurusController extends Controller
             $mandala->Password = Hash::make($validated['password']);
         }
 
+        $fotoLama = $mandala->Foto_Profil;
+        if ($request->hasFile('foto_profil')) {
+            $mandala->Foto_Profil = $request->file('foto_profil')->store('profil/mandala', 'public');
+        }
+
         $mandala->save();
+
+        if ($request->hasFile('foto_profil') && $fotoLama) {
+            Storage::disk('public')->delete($fotoLama);
+        }
 
         session([
             'auth_name' => $mandala->Nama,
