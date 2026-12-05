@@ -169,7 +169,7 @@
                 <div class="form-group">
                     <label for="jabatan">Jabatan / Divisi</label>
                     <input type="text" id="jabatan" name="jabatan"
-                        value="{{ old('jabatan', 'Pengurus Program') }}" placeholder="Contoh: Koordinator Lapangan"
+                        value="{{ old('jabatan', 'Mandala Program') }}" placeholder="Contoh: Koordinator Lapangan"
                         required>
                     @error('jabatan') <p class="error">{{ $message }}</p> @enderror
                 </div>

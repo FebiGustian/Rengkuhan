@@ -23,6 +23,7 @@ class Mandala extends Model
         'Password',
         'Jabatan',
         'No_Telpon',
+        'Foto_Profil',
     ];
 
     protected $hidden = [

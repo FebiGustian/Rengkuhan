@@ -201,13 +201,7 @@ body {
             <span>Volunteer / </span> Riwayat Pendaftaran
         </div>
 
-        <div class="topbar-right">
-            <span style="font-size: 16px;">🔔</span>
-            <div class="user-profile">
-                <span class="user-avatar">👤</span>
-                <span>{{ strtoupper($nama) }}</span>
-            </div>
-        </div>
+        @include('partials.account-header-actions', ['role' => 'volunteer'])
     </header>
 
     <div class="content">
@@ -297,7 +291,7 @@ body {
                                 </a>
                             @elseif($bayar && $isLunas)
                                 <a href="{{ route('volunteer.pembayaran.sukses', $bayar->ID_Pembayaran) }}" class="btn-detail">
-                                    Lihat Struk
+                                    Lihat Nota
                                 </a>
                             @endif
                         </div>

@@ -191,13 +191,7 @@ body {
             <span>Pembayaran / </span> Pembayaran Berhasil
         </div>
 
-        <div class="topbar-right">
-            <span style="font-size: 16px;">🔔</span>
-            <div class="user-profile">
-                <span class="user-avatar">👤</span>
-                <span>{{ $nama }}</span>
-            </div>
-        </div>
+        @include('partials.account-header-actions', ['role' => 'volunteer'])
     </header>
 
     <div class="content">

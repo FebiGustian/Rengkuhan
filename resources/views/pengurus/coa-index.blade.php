@@ -191,6 +191,11 @@ td {
     vertical-align: middle;
 }
 
+th:last-child, td:last-child {
+    text-align: center;
+    white-space: nowrap;
+}
+
 tr:hover td { background: #faf9fe; }
 
 .badge-posisi {
@@ -212,19 +217,33 @@ tr:hover td { background: #faf9fe; }
     cursor: pointer;
 }
 
+.btn-edit-sm {
+    color: #5d4692;
+    background: transparent;
+    border: none;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    margin-right: 8px;
+}
+
+.field-error { color: #b42318; font-size: 12px; }
+
 @media(max-width: 900px) {
     .coa-grid { grid-template-columns: 1fr; }
     .sidebar { position: relative; width: 100%; }
     .main { margin-left: 0; }
 }
 </style>
+    @include('partials.mandala-sidebar-consistency')
 </head>
 
 <body>
 
 <aside class="sidebar">
     <div class="brand">
-        <img src="{{ asset('images/logo-aksiara.png') }}" alt="Ranah Rengkuh">
+        <a href="{{ route('pengurus.dashboard') }}" aria-label="Dashboard Mandala"><img src="{{ asset('images/logo-aksiara.png') }}" alt="Ranah Rengkuh"></a>
         <span class="brand-label">MANAJEMEN · MANDALA</span>
     </div>
 
@@ -257,21 +276,11 @@ tr:hover td { background: #faf9fe; }
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
             <span>Kelola Bagan Akun (COA)</span>
         </a>
-    <a href="{{ route('pengurus.profil') }}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            <span>Edit Profil Akun</span>
+        <a href="{{ route('pengurus.transaksi-lain.index') }}" class="{{ request()->routeIs('pengurus.transaksi-lain.*') ? 'active' : '' }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg>
+            <span>Transaksi Lain-Lain</span>
         </a>
     </nav>
-
-    <div class="logout-box">
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                <span>Log Out</span>
-            </button>
-        </form>
-    </div>
 </aside>
 
 <main class="main">
@@ -281,13 +290,7 @@ tr:hover td { background: #faf9fe; }
             <span>Manajemen / </span> Bagan Akun (COA)
         </div>
 
-        <div class="topbar-right">
-            <span style="font-size: 16px;">🔔</span>
-            <div class="user-profile">
-                <span class="user-avatar">👤</span>
-                <span>{{ strtoupper($nama) }}</span>
-            </div>
-        </div>
+        @include('partials.account-header-actions', ['role' => 'mandala'])
     </header>
 
     <div class="content">
@@ -311,7 +314,7 @@ tr:hover td { background: #faf9fe; }
                             <th>Kode</th>
                             <th>Nama Akun</th>
                             <th>Jenis Akun</th>
-                            <th>Posisi Normal</th>
+                            <th>Posisi</th>
                             <th>Aksi</th>
                         </tr>
                     </thead>
@@ -327,6 +330,7 @@ tr:hover td { background: #faf9fe; }
                                     </span>
                                 </td>
                                 <td>
+                                    <a class="btn-edit-sm" href="{{ route('pengurus.coa.index', ['edit' => $c->ID_Akun]) }}">Edit</a>
                                     <form method="POST" action="{{ route('pengurus.coa.destroy', $c->ID_Akun) }}" style="display:inline;" onsubmit="return confirm('Hapus akun ini?');">
                                         @csrf
                                         @method('DELETE')
@@ -339,31 +343,46 @@ tr:hover td { background: #faf9fe; }
                 </table>
             </div>
 
-            <!-- FORM TAMBAH COA -->
+            <!-- FORM TAMBAH / EDIT COA -->
             <div class="form-card">
-                <h3>Tambah Akun Baru</h3>
+                <h3>{{ $editCoa ? 'Edit Akun COA' : 'Tambah Akun Baru' }}</h3>
 
-                <form method="POST" action="{{ route('pengurus.coa.store') }}">
+                <form method="POST" action="{{ $editCoa ? route('pengurus.coa.update', $editCoa->ID_Akun) : route('pengurus.coa.store') }}">
                     @csrf
+                    @if ($editCoa)
+                        @method('PUT')
+                    @endif
                     <div class="form-group">
                         <label>Nama Akun Keuangan</label>
-                        <input type="text" name="nama_akun" class="form-input" placeholder="Contoh: Beban Transportasi Relawan" required>
+                        <input type="text" name="nama_akun" class="form-input" value="{{ old('nama_akun', $editCoa?->Nama_Akun) }}" placeholder="Contoh: Akun Operasional" required>
+                        @error('nama_akun')<span class="field-error">{{ $message }}</span>@enderror
                     </div>
 
                     <div class="form-group">
                         <label>Jenis / Klasifikasi Akun</label>
-                        <input type="text" name="jenis_akun" class="form-input" placeholder="Contoh: Beban / Aset / Pendapatan" required>
+                        <select name="jenis_akun" class="form-select" required>
+                            <option value="">Pilih klasifikasi</option>
+                            @foreach (['Aset', 'Modal', 'Pendapatan'] as $jenis)
+                                <option value="{{ $jenis }}" @selected(old('jenis_akun', $editCoa?->Jenis_Akun) === $jenis)>{{ $jenis }}</option>
+                            @endforeach
+                        </select>
+                        @error('jenis_akun')<span class="field-error">{{ $message }}</span>@enderror
                     </div>
 
                     <div class="form-group">
-                        <label>Posisi Saldo Normal</label>
+                        <label>Posisi Saldo</label>
                         <select name="posisi" class="form-select" required>
-                            <option value="Debit">Debit</option>
-                            <option value="Kredit">Kredit</option>
+                            <option value="">Pilih posisi</option>
+                            <option value="Debit" @selected(old('posisi', $editCoa?->Posisi) === 'Debit')>Debit</option>
+                            <option value="Kredit" @selected(old('posisi', $editCoa?->Posisi) === 'Kredit')>Kredit</option>
                         </select>
+                        @error('posisi')<span class="field-error">{{ $message }}</span>@enderror
                     </div>
 
-                    <button type="submit" class="btn-primary">+ Simpan Akun COA</button>
+                    <button type="submit" class="btn-primary">{{ $editCoa ? 'Simpan Perubahan' : '+ Simpan Akun COA' }}</button>
+                    @if ($editCoa)
+                        <a href="{{ route('pengurus.coa.index') }}" style="display:block; margin-top:12px; text-align:center; color:#5d4692; font-size:13px;">Batal edit</a>
+                    @endif
                 </form>
             </div>
 

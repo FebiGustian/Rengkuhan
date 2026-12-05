@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Notifikasi;
 use App\Models\Pembayaran;
 use Carbon\Carbon;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -235,9 +237,41 @@ class MidtransService
                 : now();
         }
 
-        $pembayaran->update($updates);
+        $pembayaran->loadMissing(['pendaftaran.kegiatan', 'pendaftaran.volunteer']);
+
+        DB::transaction(function () use ($pembayaran, $updates): void {
+            $pembayaran->update($updates);
+            $this->ensureMandalaPaymentNotification($pembayaran);
+        });
 
         return $pembayaran->refresh();
+    }
+
+    public function ensureMandalaPaymentNotification(Pembayaran $pembayaran): void
+    {
+        $pembayaran->loadMissing(['pendaftaran.kegiatan', 'pendaftaran.volunteer']);
+
+        if ($pembayaran->Status !== 'Lunas' || (float) $pembayaran->Nominal <= 0) {
+            return;
+        }
+
+        $idMandala = $pembayaran->pendaftaran?->kegiatan?->ID_Mandala;
+        if (! $idMandala) {
+            return;
+        }
+
+        Notifikasi::firstOrCreate(
+            [
+                'Penerima_Tipe' => 'mandala',
+                'Penerima_ID' => $idMandala,
+                'Kunci_Unik' => 'pembayaran-'.$pembayaran->ID_Pembayaran,
+            ],
+            [
+                'Judul' => 'Pembayaran volunteer berhasil',
+                'Pesan' => ($pembayaran->pendaftaran?->volunteer?->Nama ?? 'Volunteer').' telah menyelesaikan pembayaran.',
+                'URL' => route('pengurus.rekap.pembayaran', [], false),
+            ]
+        );
     }
 
     public function mapTransactionStatus(string $transactionStatus, string $fraudStatus = 'accept'): string

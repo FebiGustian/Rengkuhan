@@ -131,6 +131,8 @@ body {
     background: rgba(255, 255, 255, 0.45);
     padding: 5px 12px;
     border-radius: 20px;
+    color: inherit;
+    text-decoration: none;
 }
 
 .avatar {
@@ -143,6 +145,30 @@ body {
     place-items: center;
     font-size: 12px;
     font-weight: bold;
+    overflow: hidden;
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.notification-menu { position: relative; }
+.notification-menu summary { list-style: none; cursor: pointer; position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #43396d; }
+.notification-menu summary::-webkit-details-marker { display: none; }
+.notification-menu summary:hover { background: rgba(255, 255, 255, .45); }
+.notification-menu summary svg { width: 20px; height: 20px; }
+.notification-count { position: absolute; top: -2px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 10px; display: grid; place-items: center; background: #a93d5d; color: #fff; font-size: 10px; font-weight: 800; }
+.notification-panel { position: absolute; top: calc(100% + 9px); right: 0; z-index: 20; width: min(340px, calc(100vw - 24px)); padding: 12px; border: 1px solid #e4def0; border-radius: 12px; background: #fff; box-shadow: 0 12px 32px rgba(45, 34, 84, .18); color: #3b2f66; }
+.notification-panel h3 { margin: 2px 4px 8px; color: #3b2a68; font-size: 14px; }
+.notification-item { display: block; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: transparent; color: #4b3d73; text-align: left; cursor: pointer; }
+.notification-item:hover { background: #f4f1fb; }
+.notification-item.unread { background: #f0edfa; }
+.notification-item strong { display: block; font-size: 12px; }
+.notification-item span { display: block; margin-top: 3px; font-size: 11px; line-height: 1.4; }
+.notification-item time { display: block; margin-top: 5px; color: #887e9d; font-size: 10px; }
+.notification-empty { padding: 12px 8px; color: #817693; font-size: 12px; }
 }
 
 .content {
@@ -665,10 +691,26 @@ body {
         <span>Volunteer Portal · Ranah Rengkuh</span>
 
         <div class="topbar-right">
-            <div class="profile-badge">
-                <span class="avatar">{{ strtoupper(substr($nama, 0, 1)) }}</span>
-                <span>{{ $nama }}</span>
-            </div>
+            <details class="notification-menu">
+                <summary aria-label="Notifikasi" title="Notifikasi">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+                    @if ($notifikasiBelumDibaca > 0)<span class="notification-count">{{ $notifikasiBelumDibaca > 9 ? '9+' : $notifikasiBelumDibaca }}</span>@endif
+                </summary>
+                <div class="notification-panel">
+                    <h3>Notifikasi</h3>
+                    @forelse ($notifikasiList as $notifikasi)
+                        <form method="POST" action="{{ route('volunteer.notifikasi.buka', $notifikasi->ID_Notifikasi) }}">
+                            @csrf
+                            <button type="submit" class="notification-item {{ $notifikasi->Dibaca_Pada ? '' : 'unread' }}">
+                                <strong>{{ $notifikasi->Judul }}</strong><span>{{ $notifikasi->Pesan }}</span><time>{{ $notifikasi->created_at->diffForHumans() }}</time>
+                            </button>
+                        </form>
+                    @empty
+                        <div class="notification-empty">Belum ada kegiatan baru.</div>
+                    @endforelse
+                </div>
+            </details>
+            @include('partials.account-profile-menu', ['role' => 'volunteer', 'name' => $nama, 'profile' => $volunteer])
         </div>
     </header>
 
@@ -979,33 +1021,6 @@ body {
                 </div>
                         Buka Profil @ranahrengkuh di Instagram ↗
                     </a>
-                </div>
-
-                <!-- PROFIL FORM -->
-                <div class="panel" id="profil-saya">
-                    <div class="panel-heading">
-                        <h2>⚙ Profil Volunteer</h2>
-                    </div>
-
-                    <form method="POST" action="{{ route('volunteer.profil.update') }}" class="profile-form">
-                        @csrf
-                        <div>
-                            <label>Nama Lengkap</label>
-                            <input type="text" name="nama" value="{{ old('nama', $volunteer->Nama) }}" required style="width: 100%;">
-                        </div>
-
-                        <div>
-                            <label>Email (Akun Login)</label>
-                            <input type="text" value="{{ $volunteer->Email }}" disabled style="width: 100%; background: #f3f0fa;">
-                        </div>
-
-                        <div>
-                            <label>Nomor WhatsApp / HP</label>
-                            <input type="text" name="no_telpon" value="{{ old('no_telpon', $volunteer->No_Telpon) }}" required style="width: 100%;">
-                        </div>
-
-                        <button type="submit">Simpan Perubahan</button>
-                    </form>
                 </div>
 
             </div>

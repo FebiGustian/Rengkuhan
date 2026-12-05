@@ -358,12 +358,6 @@ tr:hover td {
         </a>
     </nav>
 
-    <div class="logout">
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">↪ &nbsp; Log Out</button>
-        </form>
-    </div>
 </aside>
 
 <main class="main">
