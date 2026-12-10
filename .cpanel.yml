@@ -1,7 +1,9 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/proyekter/public_html
-    - /bin/echo "Starting Rengkuhan deployment"
-    - /bin/mkdir -p $DEPLOYPATH
-    - /bin/echo "Deployment configuration is valid"
+    - export DEPLOYPATH=/home/proyekte/public_html
+    - export APPPATH=/home/proyekte/rengkuhan_app
+    - /bin/mkdir -p $DEPLOYPATH $APPPATH
+    - /bin/cp -R app bootstrap config database public resources routes storage artisan composer.json composer.lock $APPPATH/
+    - /bin/cp -R public/. $DEPLOYPATH/
+    - /bin/sed -i "s|/\.\./|/../rengkuhan_app/|g" $DEPLOYPATH/index.php
