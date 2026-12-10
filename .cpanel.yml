@@ -1,7 +1,6 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/proyekter/public_html
-    - /bin/echo "Starting Rengkuhan deployment"
-    - /bin/mkdir -p $DEPLOYPATH
-    - /bin/echo "Deployment configuration is valid"
+    - export APPPATH=/home/proyekte/repositories/Rengkuhan
+    - cd $APPPATH && composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+    - cd $APPPATH && php artisan optimize
