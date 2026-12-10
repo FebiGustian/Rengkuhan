@@ -1,6 +1,0 @@
----
-deployment:
-  tasks:
-    - export APPPATH=/home/proyekte/repositories/Rengkuhan
-    - cd $APPPATH && composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
-    - cd $APPPATH && php artisan optimize
