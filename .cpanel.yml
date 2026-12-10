@@ -1,9 +1,6 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/proyekte/public_html
-    - export APPPATH=/home/proyekte/rengkuhan_app
-    - /bin/mkdir -p $DEPLOYPATH $APPPATH
-    - /bin/cp -R app bootstrap config database public resources routes storage artisan composer.json composer.lock $APPPATH/
-    - /bin/cp -R public/. $DEPLOYPATH/
-    - /bin/sed -i "s|/\.\./|/../rengkuhan_app/|g" $DEPLOYPATH/index.php
+    - export APPPATH=/home/proyekte/repositories/Rengkuhan
+    - cd $APPPATH && composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+    - cd $APPPATH && php artisan optimize
