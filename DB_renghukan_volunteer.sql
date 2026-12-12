@@ -165,7 +165,7 @@ CREATE TABLE `volunteer` (
 --
 DROP TABLE IF EXISTS `view_total_anggaran_rab`;
 
-CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `view_total_anggaran_rab`  AS SELECT `r`.`ID_RAB` AS `ID_RAB`, `r`.`ID_Kegiatan` AS `ID_Kegiatan`, `r`.`Tanggal` AS `Tanggal`, coalesce(sum(`d`.`Sub_Total`),0.00) AS `Total_Anggaran` FROM (`rab` `r` left join `detail_rab` `d` on(`r`.`ID_RAB` = `d`.`ID_RAB`)) GROUP BY `r`.`ID_RAB`, `r`.`ID_Kegiatan`, `r`.`Tanggal` ;
+CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `view_total_anggaran_rab`  AS SELECT `r`.`ID_RAB` AS `ID_RAB`, `r`.`ID_Kegiatan` AS `ID_Kegiatan`, `r`.`Tanggal` AS `Tanggal`, coalesce(sum(`d`.`Sub_Total`),0.00) AS `Total_Anggaran` FROM (`rab` `r` left join `detail_rab` `d` on(`r`.`ID_RAB` = `d`.`ID_RAB`)) GROUP BY `r`.`ID_RAB`, `r`.`ID_Kegiatan`, `r`.`Tanggal` ;
 
 --
 -- Indexes for dumped tables
