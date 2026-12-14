@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Mandala;
 use App\Models\Volunteer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -20,7 +21,7 @@ class AuthController extends Controller
             'role' => 'required|in:mandala,volunteer',
         ]);
 
-        return redirect('/login/' . $request->role);
+        return redirect('/login/'.$request->role);
     }
 
     public function showLogin(string $role)
@@ -31,7 +32,7 @@ class AuthController extends Controller
         return view('login', compact('roleLabel', 'role'));
     }
 
-    public function login(Request $request, string $role)
+    public function login(Request $request, string $role): RedirectResponse
     {
         abort_unless(in_array($role, ['mandala', 'volunteer']), 404);
 
@@ -48,10 +49,18 @@ class AuthController extends Controller
             $idField = 'ID_Volunteer';
         }
 
-        if (!$user || !Hash::check($request->password, $user->Password)) {
+        if (! $user || ! Hash::check($request->password, $user->Password)) {
             return back()->withErrors([
                 'login' => 'Email atau password yang kamu masukkan salah.',
             ])->onlyInput('email');
+        }
+
+        if ($role === 'mandala' && $user->Status_Verifikasi !== Mandala::STATUS_APPROVED) {
+            $message = $user->Status_Verifikasi === Mandala::STATUS_PENDING
+                ? 'Akun Mandala kamu masih menunggu verifikasi Mandala yang sudah aktif.'
+                : 'Permohonan akun Mandala kamu ditolak. Silakan hubungi Mandala yang meninjau jika perlu informasi lebih lanjut.';
+
+            return back()->withErrors(['login' => $message])->onlyInput('email');
         }
 
         $request->session()->regenerate();
@@ -117,13 +126,12 @@ class AuthController extends Controller
         ]);
     }
 
-    public function registerMandala(Request $request)
+    public function registerMandala(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'nama' => 'required|string|max:100',
             'email' => 'required|email|max:150|unique:mandala,Email',
             'no_telpon' => 'required|string|max:20',
-            'jabatan' => 'nullable|string|max:100',
             'password' => 'required|string|min:8|confirmed',
         ], [
             'nama.required' => 'Nama pengurus wajib diisi.',
@@ -139,12 +147,13 @@ class AuthController extends Controller
             'Nama' => $validated['nama'],
             'Email' => $validated['email'],
             'No_Telpon' => $validated['no_telpon'],
-            'Jabatan' => $validated['jabatan'] ?? 'Pengurus Mandala',
+            'Jabatan' => 'Pengurus',
             'Password' => Hash::make($validated['password']),
+            'Status_Verifikasi' => Mandala::STATUS_PENDING,
         ]);
 
         return redirect('/login/mandala')
-            ->with('success', 'Pembuatan akun Mandala berhasil! Silakan login untuk mengelola program.');
+            ->with('success', 'Permohonan akun Mandala berhasil dikirim. Kamu bisa login setelah diverifikasi Mandala yang sudah aktif.');
     }
 
     public function logout(Request $request)

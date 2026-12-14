@@ -8,12 +8,14 @@ use App\Models\Mandala;
 use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use App\Models\Volunteer;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 class AdminController extends Controller
 {
-    public function dashboard()
+    public function dashboard(): View
     {
         $adminId = session('auth_id');
         $admin = Mandala::findOrFail($adminId);
@@ -47,7 +49,7 @@ class AdminController extends Controller
         ]);
     }
 
-    public function storeMandala(Request $request)
+    public function storeMandala(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'nama' => 'required|string|max:100',
@@ -63,12 +65,13 @@ class AdminController extends Controller
             'Password' => Hash::make($validated['password']),
             'Jabatan' => $validated['jabatan'],
             'No_Telpon' => $validated['no_telpon'] ?? null,
+            'Status_Verifikasi' => Mandala::STATUS_APPROVED,
         ]);
 
         return back()->with('success', 'Akun pengurus baru berhasil ditambahkan!');
     }
 
-    public function destroyMandala(int $id)
+    public function destroyMandala(int $id): RedirectResponse
     {
         if ($id == session('auth_id')) {
             return back()->with('error', 'Kamu tidak dapat menghapus akun admin yang sedang login.');
@@ -80,7 +83,7 @@ class AdminController extends Controller
         return back()->with('success', 'Akun pengurus berhasil dihapus.');
     }
 
-    public function destroyVolunteer(int $id)
+    public function destroyVolunteer(int $id): RedirectResponse
     {
         $volunteer = Volunteer::findOrFail($id);
         $volunteer->delete();

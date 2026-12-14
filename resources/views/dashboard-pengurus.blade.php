@@ -291,6 +291,36 @@ body {
     text-decoration: none;
 }
 
+.verification-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.mandala-verification .card-header {
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.mandala-verification th,
+.mandala-verification td {
+    text-align: center;
+}
+
+.verification-actions button {
+    border: 0;
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.verification-approve { background: #d4edda; color: #155724; }
+.verification-reject { background: #f8d7da; color: #721c24; }
+.dashboard-feedback { border-radius: 9px; padding: 11px 14px; margin-bottom: 16px; font-size: 13px; }
+.dashboard-feedback.success { background: #e3f5e8; color: #22543d; }
+
 /* TABLE PENDAFTARAN TERBARU FIGMA */
 table {
     width: 100%;
@@ -508,10 +538,57 @@ tr:hover td {
 
         <h1 class="page-title">Dashboard Manajemen</h1>
 
+        @if (session('success'))
+            <div class="dashboard-feedback success">{{ session('success') }}</div>
+        @endif
+
         <!-- HERO BANNER MANDALA FIGMA -->
         <div class="hero-banner">
             <h1>Halo, {{ $nama }}! 👋</h1>
             <p>Selamat datang kembali. Kelola kegiatan, dukung volunteer, dan pantau kontribusi kebaikan dalam satu tempat.</p>
+        </div>
+
+        <div class="card mandala-verification">
+            <div class="card-header">
+                <h3>Verifikasi Permohonan Mandala ({{ $mandalaRequests->count() }})</h3>
+            </div>
+            @if ($mandalaRequests->isEmpty())
+                <div style="color: #8a7fa5; font-size: 12px; text-align: center;">Belum ada permohonan Mandala yang menunggu verifikasi.</div>
+            @else
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Email</th>
+                                <th>No. Telepon</th>
+                                <th>Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($mandalaRequests as $mandalaRequest)
+                                <tr>
+                                    <td>{{ $mandalaRequest->Nama }}</td>
+                                    <td>{{ $mandalaRequest->Email }}</td>
+                                    <td>{{ $mandalaRequest->No_Telpon ?? '-' }}</td>
+                                    <td>
+                                        <div class="verification-actions">
+                                            <form method="POST" action="{{ route('pengurus.mandala-registration.approve', $mandalaRequest->ID_Mandala) }}" onsubmit="return confirm('Verifikasi permohonan Mandala ini?');">
+                                                @csrf
+                                                <button type="submit" class="verification-approve">Setujui</button>
+                                            </form>
+                                            <form method="POST" action="{{ route('pengurus.mandala-registration.reject', $mandalaRequest->ID_Mandala) }}" onsubmit="return confirm('Tolak permohonan Mandala ini?');">
+                                                @csrf
+                                                <button type="submit" class="verification-reject">Tolak</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
 
         <!-- STATS 4 KOTAK FIGMA -->
