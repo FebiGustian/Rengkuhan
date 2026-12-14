@@ -63,6 +63,8 @@ Route::middleware(['role:volunteer'])->prefix('dashboard/volunteer')->name('volu
 // Area Pengurus (Mandala)
 Route::middleware(['role:pengurus'])->prefix('dashboard/pengurus')->name('pengurus.')->group(function () {
     Route::get('/', [PengurusController::class, 'dashboard'])->name('dashboard');
+    Route::post('/verifikasi-mandala/{id}/setujui', [PengurusController::class, 'approveMandalaRegistration'])->name('mandala-registration.approve');
+    Route::post('/verifikasi-mandala/{id}/tolak', [PengurusController::class, 'rejectMandalaRegistration'])->name('mandala-registration.reject');
 
     // Kelola Kegiatan
     Route::get('/kegiatan', [PengurusController::class, 'kelolaKegiatan'])->name('kegiatan.index');

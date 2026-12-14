@@ -7,6 +7,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Mandala extends Model
 {
+    public const STATUS_PENDING = 'Menunggu';
+
+    public const STATUS_APPROVED = 'Disetujui';
+
+    public const STATUS_REJECTED = 'Ditolak';
+
     protected $table = 'mandala';
 
     protected $primaryKey = 'ID_Mandala';
@@ -24,6 +30,7 @@ class Mandala extends Model
         'Jabatan',
         'No_Telpon',
         'Foto_Profil',
+        'Status_Verifikasi',
     ];
 
     protected $hidden = [

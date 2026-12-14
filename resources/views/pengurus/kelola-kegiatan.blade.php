@@ -251,6 +251,11 @@ tr:hover td { background: #faf9fe; }
                 ✓ {{ session('success') }}
             </div>
         @endif
+        @if(session('error'))
+            <div role="alert" style="background: #f8d7da; color: #721c24; padding: 12px 18px; border-radius: 9px; margin-bottom: 18px; font-size: 13px;">
+                ⚠ {{ session('error') }}
+            </div>
+        @endif
 
         <!-- FILTER BAR FIGMA -->
         <form method="GET" action="{{ route('pengurus.kegiatan.index') }}" class="filter-bar">
