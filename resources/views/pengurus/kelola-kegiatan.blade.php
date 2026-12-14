@@ -265,9 +265,9 @@ tr:hover td { background: #faf9fe; }
             </div>
 
             <div class="filter-group">
-                <label>Kategori</label>
+                <label>Program</label>
                 <select name="kategori" class="filter-select" onchange="this.form.submit()">
-                    <option value="Semua kategori" {{ ($kategori ?? '') == 'Semua kategori' ? 'selected' : '' }}>Semua kategori</option>
+                    <option value="Semua kategori" {{ ($kategori ?? '') == 'Semua kategori' ? 'selected' : '' }}>Semua program</option>
                     <option value="Pendidikan" {{ ($kategori ?? '') == 'Pendidikan' ? 'selected' : '' }}>Pendidikan</option>
                     <option value="Lingkungan" {{ ($kategori ?? '') == 'Lingkungan' ? 'selected' : '' }}>Lingkungan</option>
                     <option value="Sosial" {{ ($kategori ?? '') == 'Sosial' ? 'selected' : '' }}>Sosial</option>
@@ -291,7 +291,7 @@ tr:hover td { background: #faf9fe; }
                     <thead>
                         <tr>
                             <th>Nama kegiatan</th>
-                            <th>Kategori</th>
+                            <th>Program</th>
                             <th>Jadwal & lokasi</th>
                             <th>Kuota</th>
                             <th>Biaya</th>
