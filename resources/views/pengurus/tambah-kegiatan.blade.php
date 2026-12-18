@@ -280,6 +280,63 @@ document.querySelectorAll('form [required]').forEach(function (el) {
     });
 });
 </script>
+<script>
+function toggleTambahProgram(show) {
+    var box = document.getElementById('tambah-program-box');
+    var input = document.getElementById('input-program-baru');
+    if (!box) return;
+    box.style.display = show ? 'flex' : 'none';
+    if (show && input) {
+        input.value = '';
+        input.focus();
+    }
+}
+
+function simpanProgramBaru() {
+    var input = document.getElementById('input-program-baru');
+    var select = document.getElementById('kategori');
+    if (!input || !select) return;
+
+    var nama = input.value.trim();
+    if (!nama) {
+        alert('Nama program baru wajib diisi.');
+        input.focus();
+        return;
+    }
+
+    var exists = Array.from(select.options).some(function (opt) {
+        return opt.value.toLowerCase() === nama.toLowerCase();
+    });
+
+    if (!exists) {
+        var option = document.createElement('option');
+        option.value = nama;
+        option.textContent = nama;
+        select.appendChild(option);
+    }
+
+    select.value = Array.from(select.options).find(function (opt) {
+        return opt.value.toLowerCase() === nama.toLowerCase();
+    }).value;
+
+    toggleTambahProgram(false);
+}
+
+function hapusProgramTerpilih() {
+    var select = document.getElementById('kategori');
+    if (!select || select.selectedIndex < 0) return;
+
+    if (select.options.length <= 1) {
+        alert('Minimal harus ada 1 program.');
+        return;
+    }
+
+    var selected = select.options[select.selectedIndex];
+    if (confirm('Hapus program "' + selected.text + '" dari daftar?')) {
+        select.remove(select.selectedIndex);
+    }
+}
+</script>
 </body>
 </html>
 
