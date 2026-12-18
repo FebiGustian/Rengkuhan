@@ -102,5 +102,6 @@
         avatar.hidden = false;
     });
 </script>
+@include('partials.custom-form-validation')
 </body>
 </html>

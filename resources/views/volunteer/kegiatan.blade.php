@@ -58,10 +58,7 @@
     <main class="main">
         <header class="topbar">
             <span>Kegiatan</span>
-            <div class="topbar-profile">
-                <span class="topbar-avatar">{{ strtoupper(substr($nama, 0, 1)) }}</span>
-                <span>{{ $nama }}</span>
-            </div>
+            @include('partials.account-header-actions', ['role' => 'volunteer'])
         </header>
 
         <div class="content">

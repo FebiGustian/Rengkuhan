@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\InvoicePembayaranMail;
 use App\Models\Notifikasi;
 use App\Models\Pembayaran;
 use Carbon\Carbon;
@@ -9,6 +10,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -237,6 +239,7 @@ class MidtransService
                 : now();
         }
 
+        $previousStatus = $pembayaran->Status;
         $pembayaran->loadMissing(['pendaftaran.kegiatan', 'pendaftaran.volunteer']);
 
         DB::transaction(function () use ($pembayaran, $updates): void {
@@ -244,7 +247,29 @@ class MidtransService
             $this->ensureMandalaPaymentNotification($pembayaran);
         });
 
-        return $pembayaran->refresh();
+        $pembayaran->refresh();
+
+        if ($previousStatus !== 'Lunas' && $pembayaran->Status === 'Lunas') {
+            $this->sendInvoiceEmail($pembayaran);
+        }
+
+        return $pembayaran;
+    }
+
+    public function sendInvoiceEmail(Pembayaran $pembayaran): void
+    {
+        $pembayaran->loadMissing(['pendaftaran.kegiatan', 'pendaftaran.volunteer']);
+        $email = $pembayaran->pendaftaran?->volunteer?->Email;
+
+        if (! $email) {
+            return;
+        }
+
+        try {
+            Mail::to($email)->send(new InvoicePembayaranMail($pembayaran));
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     public function ensureMandalaPaymentNotification(Pembayaran $pembayaran): void

@@ -1072,6 +1072,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 </script>
 
+@include('partials.custom-form-validation')
 </body>
 </html>
 

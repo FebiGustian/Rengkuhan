@@ -66,19 +66,7 @@
     @include('partials.mandala-sidebar-consistency')
 </head>
 <body>
-<aside class="sidebar">
-    <div class="brand"><a href="{{ route('pengurus.dashboard') }}" aria-label="Dashboard Mandala"><img src="{{ asset('images/logo-aksiara.png') }}" alt="Ranah Rengkuh"></a><span class="brand-label">MANAJEMEN · MANDALA</span></div>
-    <nav class="menu" aria-label="Navigasi Mandala">
-        <a href="{{ route('pengurus.dashboard') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M9 22V12h6v10"></path></svg><span>Dashboard</span></a>
-        <a href="{{ route('pengurus.kegiatan.index') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span>Kelola Kegiatan</span></a>
-        <a href="{{ route('pengurus.volunteer.index') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span>Kelola Volunteer</span></a>
-        <a href="{{ route('pengurus.laporan.pendaftar') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg><span>Laporan Pendaftar</span></a>
-        <a href="{{ route('pengurus.rekap.pembayaran') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2"></rect><path d="M1 10h22"></path></svg><span>Rekap Pembayaran</span></a>
-        <a href="{{ route('pengurus.generate.rab.ai') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8l-6.2 3.2L7 14.2 2 9.3l6.9-1L12 2z"></path></svg><span>Generate RAB AI</span></a>
-        <a href="{{ route('pengurus.coa.index') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg><span>Kelola Bagan Akun (COA)</span></a>
-        <a href="{{ route('pengurus.transaksi-lain.index') }}" class="active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg><span>Transaksi Lain-Lain</span></a>
-    </nav>
-</aside>
+@include('partials.mandala-sidebar')
 <main class="main">
     <header class="topbar"><span>Manajemen / Transaksi Lain-Lain</span>@include('partials.account-header-actions', ['role' => 'mandala'])</header>
     <section class="content">
