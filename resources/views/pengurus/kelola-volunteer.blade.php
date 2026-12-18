@@ -199,6 +199,14 @@ tr:hover td { background: #faf9fe; }
                 <label>Pencarian</label>
                 <input type="text" name="search" value="{{ $search ?? '' }}" class="filter-input" placeholder="Cari nama atau email...">
             </div>
+            <div class="filter-group">
+                <label>Status</label>
+                <select name="status" class="filter-input" onchange="this.form.submit()">
+                    <option value="">Semua Status</option>
+                    <option value="aktif" @selected(request('status') === 'aktif')>Aktif</option>
+                    <option value="nonaktif" @selected(request('status') === 'nonaktif')>Nonaktif</option>
+                </select>
+            </div>
         </form>
 
         <!-- TABLE CARD FIGMA -->
