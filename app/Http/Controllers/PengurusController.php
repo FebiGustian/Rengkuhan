@@ -29,6 +29,9 @@ class PengurusController extends Controller
     {
         $mandalaId = session('auth_id');
         $pengurus = Mandala::findOrFail($mandalaId);
+        $mandalaRequests = Mandala::where('Status_Verifikasi', Mandala::STATUS_PENDING)
+            ->orderByDesc('ID_Mandala')
+            ->get();
 
         $kegiatanList = Kegiatan::withCount('pendaftaran')
             ->orderBy('Tanggal_Kegiatan', 'asc')
@@ -63,6 +66,7 @@ class PengurusController extends Controller
 
         return view('dashboard-pengurus', [
             'pengurus' => $pengurus,
+            'mandalaRequests' => $mandalaRequests,
             'nama' => session('auth_name'),
             'totalKegiatan' => $totalKegiatan,
             'totalVolunteer' => $totalVolunteer,
@@ -76,6 +80,28 @@ class PengurusController extends Controller
             'notifikasiList' => $notifikasiList,
             'notifikasiBelumDibaca' => $notifikasiBelumDibaca,
         ]);
+    }
+
+    public function approveMandalaRegistration(int $id): RedirectResponse
+    {
+        $mandalaRequest = Mandala::whereKey($id)
+            ->where('Status_Verifikasi', Mandala::STATUS_PENDING)
+            ->firstOrFail();
+
+        $mandalaRequest->update(['Status_Verifikasi' => Mandala::STATUS_APPROVED]);
+
+        return back()->with('success', 'Permohonan Mandala berhasil diverifikasi.');
+    }
+
+    public function rejectMandalaRegistration(int $id): RedirectResponse
+    {
+        $mandalaRequest = Mandala::whereKey($id)
+            ->where('Status_Verifikasi', Mandala::STATUS_PENDING)
+            ->firstOrFail();
+
+        $mandalaRequest->update(['Status_Verifikasi' => Mandala::STATUS_REJECTED]);
+
+        return back()->with('success', 'Permohonan Mandala berhasil ditolak.');
     }
 
     // 2. KELOLA KEGIATAN FIGMA
@@ -155,11 +181,6 @@ class PengurusController extends Controller
                 'Persyaratan' => $validated['persyaratan'] ?? null,
                 'Perlengkapan' => $validated['perlengkapan'] ?? null,
                 'Foto_Kegiatan' => $fotoPath,
-            ]);
-
-            Rab::create([
-                'ID_Kegiatan' => $kegiatan->ID_Kegiatan,
-                'Tanggal' => now()->toDateString(),
             ]);
 
             $timestamp = now();
@@ -588,9 +609,24 @@ class PengurusController extends Controller
         return back()->with('success', 'Akun COA berhasil dihapus.');
     }
 
-    public function destroyKegiatan(int $id)
+    public function destroyKegiatan(int $id): RedirectResponse
     {
         $kegiatan = Kegiatan::findOrFail($id);
+
+        if ($kegiatan->pendaftaran()->exists()) {
+            return back()->with(
+                'error',
+                'Kegiatan tidak dapat dihapus karena masih memiliki pendaftar. Selesaikan data pendaftaran terkait terlebih dahulu.'
+            );
+        }
+
+        if ($kegiatan->rab()->exists()) {
+            return back()->with(
+                'error',
+                'Kegiatan tidak dapat dihapus karena sudah memiliki RAB. Hapus atau selesaikan data RAB terkait terlebih dahulu.'
+            );
+        }
+
         $kegiatan->delete();
 
         return back()->with('success', 'Kegiatan berhasil dihapus.');

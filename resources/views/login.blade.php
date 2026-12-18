@@ -77,6 +77,14 @@
             margin-bottom: 15px;
             font-size: 13px;
         }
+        .success {
+            background: #e3f5e8;
+            color: #22543d;
+            padding: 12px;
+            border-radius: 9px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
         .links { text-align: center; margin-top: 22px; font-size: 13px; color: #77738f; }
         a { color: #7253a5; font-weight: bold; text-decoration: none; }
         .back { display: inline-block; margin-top: 20px; }
@@ -98,6 +106,10 @@
         <section class="panel">
             <h2>Login {{ $roleLabel }}</h2>
             <p class="subtitle">Masuk menggunakan akun {{ strtolower($roleLabel) }} kamu.</p>
+
+            @if (session('success'))
+                <div class="success">{{ session('success') }}</div>
+            @endif
 
             @if ($errors->any())
                 <div class="error">{{ $errors->first() }}</div>

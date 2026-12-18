@@ -131,6 +131,9 @@
 
         <h1>Buat Akun {{ $roleLabel }}</h1>
         <p class="subtitle">Daftarkan dirimu dan mulai bergabung bersama kami.</p>
+        @if ($role === 'mandala')
+            <p class="subtitle">Permohonan akun Mandala perlu diverifikasi Mandala yang sudah aktif sebelum kamu bisa login.</p>
+        @endif
 
         @if ($errors->any())
             <div class="alert">
@@ -164,16 +167,6 @@
                     required>
                 @error('no_telpon') <p class="error">{{ $message }}</p> @enderror
             </div>
-
-            @if($role === 'mandala')
-                <div class="form-group">
-                    <label for="jabatan">Jabatan / Divisi</label>
-                    <input type="text" id="jabatan" name="jabatan"
-                        value="{{ old('jabatan', 'Mandala Program') }}" placeholder="Contoh: Koordinator Lapangan"
-                        required>
-                    @error('jabatan') <p class="error">{{ $message }}</p> @enderror
-                </div>
-            @endif
 
             <div class="form-group">
                 <label for="password">Password</label>

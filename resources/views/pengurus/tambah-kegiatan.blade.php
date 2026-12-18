@@ -163,12 +163,21 @@ body {
                     </div>
 
                     <div class="form-group">
-                        <label for="kategori">Kategori <span class="required-indicator" aria-hidden="true">*</span></label>
-                        <select id="kategori" name="kategori" class="form-select" required>
-                            <option value="Pendidikan">Pendidikan</option>
-                            <option value="Lingkungan">Lingkungan</option>
-                            <option value="Sosial">Sosial</option>
-                        </select>
+                        <label for="kategori">Program <span class="required-indicator" aria-hidden="true">*</span></label>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <select id="kategori" name="kategori" class="form-select" style="flex: 1;" required>
+                                <option value="Pendidikan">Pendidikan</option>
+                                <option value="Lingkungan">Lingkungan</option>
+                                <option value="Sosial">Sosial</option>
+                            </select>
+                            <button type="button" id="btn-tambah-program" onclick="toggleTambahProgram(true)" style="padding: 10px 14px; border-radius: 10px; border: 1px solid #d4cbe5; background: #f3effb; color: #5b3cc4; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap;">+ Tambah</button>
+                            <button type="button" id="btn-hapus-program" onclick="hapusProgramTerpilih()" style="padding: 10px 14px; border-radius: 10px; border: 1px solid #f5c2c7; background: #fff5f5; color: #c92a2a; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap;">Hapus</button>
+                        </div>
+                        <div id="tambah-program-box" style="display: none; margin-top: 8px; gap: 8px; align-items: center;">
+                            <input type="text" id="input-program-baru" class="form-input" placeholder="Nama program baru..." style="flex: 1;">
+                            <button type="button" onclick="simpanProgramBaru()" style="padding: 10px 14px; border-radius: 10px; border: none; background: #5b3cc4; color: #fff; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap;">Simpan</button>
+                            <button type="button" onclick="toggleTambahProgram(false)" style="padding: 10px 14px; border-radius: 10px; border: 1px solid #ddd; background: #fff; color: #555; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap;">Batal</button>
+                        </div>
                     </div>
 
                     <div class="form-group">

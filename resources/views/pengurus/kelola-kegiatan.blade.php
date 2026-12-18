@@ -211,6 +211,11 @@ tr:hover td { background: #faf9fe; }
                 ✓ {{ session('success') }}
             </div>
         @endif
+        @if(session('error'))
+            <div role="alert" style="background: #f8d7da; color: #721c24; padding: 12px 18px; border-radius: 9px; margin-bottom: 18px; font-size: 13px;">
+                ⚠ {{ session('error') }}
+            </div>
+        @endif
 
         <!-- FILTER BAR FIGMA -->
         <form method="GET" action="{{ route('pengurus.kegiatan.index') }}" class="filter-bar">
@@ -220,9 +225,9 @@ tr:hover td { background: #faf9fe; }
             </div>
 
             <div class="filter-group">
-                <label>Kategori</label>
+                <label>Program</label>
                 <select name="kategori" class="filter-select" onchange="this.form.submit()">
-                    <option value="Semua kategori" {{ ($kategori ?? '') == 'Semua kategori' ? 'selected' : '' }}>Semua kategori</option>
+                    <option value="Semua kategori" {{ ($kategori ?? '') == 'Semua kategori' ? 'selected' : '' }}>Semua program</option>
                     <option value="Pendidikan" {{ ($kategori ?? '') == 'Pendidikan' ? 'selected' : '' }}>Pendidikan</option>
                     <option value="Lingkungan" {{ ($kategori ?? '') == 'Lingkungan' ? 'selected' : '' }}>Lingkungan</option>
                     <option value="Sosial" {{ ($kategori ?? '') == 'Sosial' ? 'selected' : '' }}>Sosial</option>
@@ -246,7 +251,7 @@ tr:hover td { background: #faf9fe; }
                     <thead>
                         <tr>
                             <th>Nama kegiatan</th>
-                            <th>Kategori</th>
+                            <th>Program</th>
                             <th>Jadwal & lokasi</th>
                             <th>Kuota</th>
                             <th>Biaya</th>
