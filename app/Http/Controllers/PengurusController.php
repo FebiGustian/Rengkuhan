@@ -281,6 +281,12 @@ class PengurusController extends Controller
             });
         }
 
+        if ($request->input('status') === 'aktif') {
+            $query->has('pendaftaran');
+        } elseif ($request->input('status') === 'nonaktif') {
+            $query->doesntHave('pendaftaran');
+        }
+
         $volunteerList = $query->orderBy('ID_Volunteer', 'desc')->get();
         $totalVolunteer = Volunteer::count();
         $volunteerAktif = Volunteer::has('pendaftaran')->count();
