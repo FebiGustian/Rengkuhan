@@ -98,15 +98,18 @@
                             <td>{{ $transaksi->Tanggal->format('d M Y') }}</td>
                             <td><span class="badge {{ $transaksi->Tipe === 'pemasukan' ? 'badge-income' : 'badge-expense' }}">{{ ucfirst($transaksi->Tipe) }}</span></td>
                             <td>
-                                <strong>{{ $transaksi->Jenis }}</strong>
-                                @if ($transaksi->items->isNotEmpty())
-                                    @foreach ($transaksi->items as $item)
-                                        <br><span class="muted">{{ $item->Nama_Barang }} · {{ $item->Qty }} × Rp{{ number_format((float) $item->Harga_Barang, 0, ',', '.') }} = Rp{{ number_format((float) $item->Total, 0, ',', '.') }}</span>
-                                    @endforeach
-                                @elseif ($transaksi->Nama_Barang)
-                                    <br><span class="muted">{{ $transaksi->Nama_Barang }} · {{ $transaksi->Qty }} × Rp{{ number_format((float) $transaksi->Harga_Barang, 0, ',', '.') }}</span>
-                                @endif
-                                <br><span class="muted">{{ $transaksi->Deskripsi ?: 'Tanpa catatan' }}</span>
+                                <button type="button" onclick="toggleTransaksiDetail('{{ $loop->index }}', this)" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #d4cbe5; background: #f3effb; color: #5b3cc4; font-size: 12px; font-weight: 600; cursor: pointer;">Detail</button>
+                                <div id="transaksi-detail-{{ $loop->index }}" style="display: none; margin-top: 8px; max-width: 320px; word-break: break-word;">
+                                    <strong>{{ $transaksi->Jenis }}</strong>
+                                    @if ($transaksi->items->isNotEmpty())
+                                        @foreach ($transaksi->items as $item)
+                                            <br><span class="muted">{{ $item->Nama_Barang }} · {{ $item->Qty }} × Rp{{ number_format((float) $item->Harga_Barang, 0, ',', '.') }} = Rp{{ number_format((float) $item->Total, 0, ',', '.') }}</span>
+                                        @endforeach
+                                    @elseif ($transaksi->Nama_Barang)
+                                        <br><span class="muted">{{ $transaksi->Nama_Barang }} · {{ $transaksi->Qty }} × Rp{{ number_format((float) $transaksi->Harga_Barang, 0, ',', '.') }}</span>
+                                    @endif
+                                    <br><span class="muted">{{ $transaksi->Deskripsi ?: 'Tanpa catatan' }}</span>
+                                </div>
                             </td>
                             <td>{{ $transaksi->coa->Nama_Akun }}<br><span class="muted">ID akun {{ $transaksi->ID_Akun }}</span></td>
                             <td><span class="badge badge-position">{{ strtoupper($transaksi->Posisi) }}</span></td>
@@ -123,5 +126,14 @@
         </div>
     </section>
 </main>
+<script>
+function toggleTransaksiDetail(index, btn) {
+    var box = document.getElementById('transaksi-detail-' + index);
+    if (!box) return;
+    var isHidden = box.style.display === 'none';
+    box.style.display = isHidden ? 'block' : 'none';
+    btn.textContent = isHidden ? 'Tutup' : 'Detail';
+}
+</script>
 </body>
 </html>

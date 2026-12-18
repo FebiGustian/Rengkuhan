@@ -485,12 +485,47 @@ class PengurusController extends Controller
             }
         }
 
+        $savedRabsQuery = Rab::with(['kegiatan', 'detailRab.coa'])
+            ->has('detailRab')
+            ->orderByDesc('ID_RAB');
+
+        if ($request->filled('tanggal_mulai')) {
+            $savedRabsQuery->whereDate('Tanggal', '>=', $request->input('tanggal_mulai'));
+        }
+
+        if ($request->filled('tanggal_selesai')) {
+            $savedRabsQuery->whereDate('Tanggal', '<=', $request->input('tanggal_selesai'));
+        }
+
+        $savedRabs = $savedRabsQuery->get();
+
+        if ($request->input('sort_total') === 'highest') {
+            $savedRabs = $savedRabs->sortByDesc(
+                fn ($rab) => $rab->detailRab->sum(fn ($d) => (float) $d->Harga_Satuan * (int) $d->Kuantitas)
+            )->values();
+        } elseif ($request->input('sort_total') === 'lowest') {
+            $savedRabs = $savedRabs->sortBy(
+                fn ($rab) => $rab->detailRab->sum(fn ($d) => (float) $d->Harga_Satuan * (int) $d->Kuantitas)
+            )->values();
+        }
+
         return view('pengurus.generate-rab-ai', [
             'kegiatanList' => $kegiatanList,
             'kegiatan' => $kegiatan,
             'coaList' => $coaList,
             'rekomendasi' => $rekomendasi,
             'generateError' => $generateError,
+            'savedRabs' => $savedRabs,
+            'nama' => session('auth_name'),
+        ]);
+    }
+
+    public function detailRab(int $idRab): View
+    {
+        $rab = Rab::with(['kegiatan', 'detailRab.coa'])->findOrFail($idRab);
+
+        return view('pengurus.detail-rab', [
+            'rab' => $rab,
             'nama' => session('auth_name'),
         ]);
     }

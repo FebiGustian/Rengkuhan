@@ -99,6 +99,7 @@ Route::middleware(['role:pengurus'])->prefix('dashboard/pengurus')->name('pengur
     Route::get('/generate-rab-ai', [PengurusController::class, 'generateRabAi'])->name('generate.rab.ai');
     Route::post('/generate-rab-ai', [PengurusController::class, 'generateRabAi'])->name('generate.rab.ai.post');
     Route::post('/kegiatan/{idKegiatan}/simpan-rab-ai', [PengurusController::class, 'simpanRekomendasiRab'])->name('simpan.rekomendasi.rab');
+    Route::get('/rab/{idRab}', [PengurusController::class, 'detailRab'])->name('rab.detail');
 
     // Profil & Edit Akun Mandala
     Route::get('/profil', [PengurusController::class, 'profilMandala'])->name('profil');
