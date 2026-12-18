@@ -281,6 +281,42 @@ document.querySelectorAll('form [required]').forEach(function (el) {
 });
 </script>
 <script>
+const PROGRAM_STORAGE_KEY = 'rengkuhan_programs';
+
+function loadProgramsFromStorage() {
+    var select = document.getElementById('kategori');
+    if (!select) return;
+    try {
+        var saved = localStorage.getItem(PROGRAM_STORAGE_KEY);
+        if (!saved) return;
+        var list = JSON.parse(saved);
+        if (!Array.isArray(list) || list.length === 0) return;
+
+        var currentVal = select.value;
+        select.innerHTML = '';
+        list.forEach(function (name) {
+            var opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            select.appendChild(opt);
+        });
+        if (list.includes(currentVal)) {
+            select.value = currentVal;
+        }
+    } catch (e) {}
+}
+
+function saveProgramsToStorage() {
+    var select = document.getElementById('kategori');
+    if (!select) return;
+    try {
+        var list = Array.from(select.options).map(function (opt) { return opt.value; });
+        localStorage.setItem(PROGRAM_STORAGE_KEY, JSON.stringify(list));
+    } catch (e) {}
+}
+
+document.addEventListener('DOMContentLoaded', loadProgramsFromStorage);
+
 function toggleTambahProgram(show) {
     var box = document.getElementById('tambah-program-box');
     var input = document.getElementById('input-program-baru');
@@ -319,6 +355,7 @@ function simpanProgramBaru() {
         return opt.value.toLowerCase() === nama.toLowerCase();
     }).value;
 
+    saveProgramsToStorage();
     toggleTambahProgram(false);
 }
 
@@ -334,6 +371,7 @@ function hapusProgramTerpilih() {
     var selected = select.options[select.selectedIndex];
     if (confirm('Hapus program "' + selected.text + '" dari daftar?')) {
         select.remove(select.selectedIndex);
+        saveProgramsToStorage();
     }
 }
 </script>
