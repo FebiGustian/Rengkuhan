@@ -141,5 +141,6 @@
             </div>
         </section>
     </main>
+@include('partials.custom-form-validation')
 </body>
 </html>

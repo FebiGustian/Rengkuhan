@@ -101,6 +101,7 @@ Route::middleware(['role:pengurus'])->prefix('dashboard/pengurus')->name('pengur
     // Profil & Edit Akun Mandala
     Route::get('/profil', [PengurusController::class, 'profilMandala'])->name('profil');
     Route::post('/profil/update', [PengurusController::class, 'updateProfilMandala'])->name('profil.update');
+    Route::get('/mandala', [PengurusController::class, 'daftarMandala'])->name('mandala.index');
     Route::post('/notifikasi/{idNotifikasi}/buka', [NotifikasiController::class, 'buka'])->name('notifikasi.buka');
 });
 

@@ -222,6 +222,8 @@ class VolunteerController extends Controller
         });
 
         if ($pembayaran->Status === 'Lunas') {
+            app(MidtransService::class)->sendInvoiceEmail($pembayaran);
+
             return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran)
                 ->with('success', 'Pendaftaran kegiatan gratis berhasil dikonfirmasi!');
         }
@@ -248,6 +250,8 @@ class VolunteerController extends Controller
         $pembayaran = $this->findOwnedPembayaran($idPembayaran);
 
         if ($pembayaran->Status === 'Lunas') {
+            app(MidtransService::class)->sendInvoiceEmail($pembayaran);
+
             return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran);
         }
 
@@ -334,6 +338,8 @@ class VolunteerController extends Controller
         $pembayaran = $this->findOwnedPembayaran($idPembayaran);
 
         if ($pembayaran->Status === 'Lunas') {
+            app(MidtransService::class)->sendInvoiceEmail($pembayaran);
+
             return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran)
                 ->with('success', 'Pembayaran kamu sudah terkonfirmasi lunas!');
         }
@@ -376,6 +382,8 @@ class VolunteerController extends Controller
         $pembayaran = $this->findOwnedPembayaran($idPembayaran);
 
         if ($pembayaran->Status === 'Lunas') {
+            app(MidtransService::class)->sendInvoiceEmail($pembayaran);
+
             return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran);
         }
 

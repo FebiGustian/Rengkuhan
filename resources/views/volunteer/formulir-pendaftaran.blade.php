@@ -511,6 +511,7 @@ body {
     </div>
 </main>
 
+@include('partials.custom-form-validation')
 </body>
 </html>
 

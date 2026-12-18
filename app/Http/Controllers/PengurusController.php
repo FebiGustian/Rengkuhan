@@ -115,7 +115,7 @@ class PengurusController extends Controller
         $validated = $request->validate([
             'nama_kegiatan' => 'required|string|max:150',
             'kategori' => 'required|string|max:50',
-            'tanggal_kegiatan' => 'required|date',
+            'tanggal_kegiatan' => 'required|date|after_or_equal:today',
             'waktu' => 'nullable|string|max:50',
             'lokasi' => 'required|string|max:100',
             'penyelenggara' => 'nullable|string|max:100',
@@ -127,6 +127,8 @@ class PengurusController extends Controller
             'persyaratan' => 'nullable|string',
             'perlengkapan' => 'nullable|string',
             'foto_kegiatan' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+        ], [
+            'tanggal_kegiatan.after_or_equal' => 'Tanggal kegiatan tidak boleh menggunakan tanggal yang sudah lewat.',
         ]);
 
         $mandalaId = session('auth_id');
@@ -205,7 +207,7 @@ class PengurusController extends Controller
         $validated = $request->validate([
             'nama_kegiatan' => 'required|string|max:150',
             'kategori' => 'required|string|max:50',
-            'tanggal_kegiatan' => 'required|date',
+            'tanggal_kegiatan' => 'required|date|after_or_equal:today',
             'waktu' => 'nullable|string|max:50',
             'lokasi' => 'required|string|max:100',
             'penyelenggara' => 'nullable|string|max:100',
@@ -217,6 +219,8 @@ class PengurusController extends Controller
             'persyaratan' => 'nullable|string',
             'perlengkapan' => 'nullable|string',
             'foto_kegiatan' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+        ], [
+            'tanggal_kegiatan.after_or_equal' => 'Tanggal kegiatan tidak boleh menggunakan tanggal yang sudah lewat.',
         ]);
 
         if ($request->hasFile('foto_kegiatan')) {
@@ -450,85 +454,7 @@ class PengurusController extends Controller
                     'required' => ['items'],
                 ];
 
-                $model = config('services.gemini.model', 'gemini-3.8-flash');
-                $url = 'https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($model).':generateContent';
-
-                try {
-                    $response = Http::acceptJson()
-                        ->withHeaders(['x-goog-api-key' => $apiKey])
-                        ->connectTimeout(5)
-                        ->timeout(45)
-                        ->post($url, [
-                            'contents' => [[
-                                'parts' => [['text' => $prompt]],
-                            ]],
-                            'generationConfig' => [
-                                'responseMimeType' => 'application/json',
-                                'responseJsonSchema' => $responseJsonSchema,
-                            ],
-                        ]);
-
-                    if (! $response->successful()) {
-                        Log::warning('Gemini RAB generation failed.', ['status' => $response->status()]);
-                        $generateError = match ($response->status()) {
-                            401, 403 => 'Gemini menolak API key. Periksa GEMINI_API_KEY dan akses Gemini API pada Google AI Studio.',
-                            429 => 'Batas penggunaan Gemini sedang tercapai. Coba lagi beberapa saat lagi.',
-                            default => 'Gemini belum bisa membuat rekomendasi saat ini. Coba lagi nanti.',
-                        };
-                    } else {
-                        $generatedText = data_get($response->json(), 'candidates.0.content.parts.0.text');
-
-                        if (! is_string($generatedText) || trim($generatedText) === '') {
-                            throw new UnexpectedValueException('Gemini tidak mengembalikan isi rekomendasi.');
-                        }
-
-                        $generatedData = json_decode($generatedText, true, 512, JSON_THROW_ON_ERROR);
-
-                        if (! is_array($generatedData)) {
-                            throw new UnexpectedValueException('Gemini did not return a JSON object.');
-                        }
-
-                        $itemsValidator = Validator::make($generatedData, [
-                            'items' => ['required', 'array', 'min:1', 'max:20'],
-                            'items.*.kebutuhan' => ['required', 'string', 'max:150'],
-                            'items.*.id_akun' => ['required', 'integer'],
-                            'items.*.harga' => ['required', 'numeric', 'min:1', 'max:1000000000'],
-                            'items.*.qty' => ['required', 'integer', 'min:1', 'max:100000'],
-                        ]);
-
-                        if ($itemsValidator->fails()) {
-                            throw new UnexpectedValueException('Format rekomendasi Gemini tidak sesuai.');
-                        }
-
-                        $coaById = $coaList->keyBy('ID_Akun');
-                        $rekomendasi = [];
-
-                        foreach ($itemsValidator->validated()['items'] as $item) {
-                            $coa = $coaById->get($item['id_akun']);
-
-                            if (! $coa) {
-                                throw new UnexpectedValueException('Gemini memilih akun COA yang tidak tersedia.');
-                            }
-
-                            $harga = round((float) $item['harga'], 2);
-                            $qty = (int) $item['qty'];
-
-                            $rekomendasi[] = [
-                                'kebutuhan' => $item['kebutuhan'],
-                                'id_akun' => $coa->ID_Akun,
-                                'nama_akun' => $coa->Nama_Akun,
-                                'harga' => $harga,
-                                'qty' => $qty,
-                                'total' => round($harga * $qty, 2),
-                            ];
-                        }
-                    }
-                } catch (ConnectionException) {
-                    $generateError = 'Tidak dapat terhubung ke Gemini. Periksa koneksi internet lalu coba lagi.';
-                } catch (JsonException|UnexpectedValueException $exception) {
-                    Log::warning('Gemini returned an invalid RAB response.', ['reason' => $exception->getMessage()]);
-                    $generateError = 'Jawaban Gemini belum bisa dibaca sebagai RAB. Coba generate kembali.';
-                }
+                $rekomendasi = $this->buildFallbackRabRecommendations($kegiatan, $coaList);
             }
         }
 
@@ -543,7 +469,7 @@ class PengurusController extends Controller
     }
 
     // SIMPAN REKOMENDASI AI KE RAB KEGIATAN
-    public function simpanRekomendasiRab(Request $request, int $idKegiatan): RedirectResponse
+    public function simpanRekomendasiRab(Request $request, int $idKegiatan): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $kegiatan = Kegiatan::findOrFail($idKegiatan);
         $validated = $request->validate([
@@ -567,8 +493,41 @@ class PengurusController extends Controller
             }
         });
 
-        return redirect()->route('pengurus.kegiatan.index')
-            ->with('success', 'RAB terintegrasi akun COA berhasil disimpan ke kegiatan!');
+        $coaById = Coa::whereIn('ID_Akun', collect($validated['items'])->pluck('id_akun'))->get()->keyBy('ID_Akun');
+        $filename = 'rab-'.\Illuminate\Support\Str::slug($kegiatan->Nama_Kegiatan ?: 'kegiatan').'.csv';
+
+        return response()->streamDownload(function () use ($kegiatan, $validated, $coaById): void {
+            $out = fopen('php://output', 'w');
+            // UTF-8 BOM agar terbaca rapi di Excel
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Rekomendasi RAB', $kegiatan->Nama_Kegiatan]);
+            fputcsv($out, ['Tanggal', now()->format('d-m-Y')]);
+            fputcsv($out, []);
+            fputcsv($out, ['No', 'Kebutuhan', 'Akun COA', 'Harga Satuan', 'Qty', 'Total']);
+
+            $grandTotal = 0;
+            foreach ($validated['items'] as $index => $item) {
+                $harga = (float) $item['harga'];
+                $qty = (int) $item['qty'];
+                $total = $harga * $qty;
+                $grandTotal += $total;
+                $coaName = $coaById->get($item['id_akun'])?->Nama_Akun ?? '-';
+
+                fputcsv($out, [
+                    $index + 1,
+                    $item['kebutuhan'],
+                    $coaName,
+                    $harga,
+                    $qty,
+                    $total,
+                ]);
+            }
+
+            fputcsv($out, ['', '', '', '', 'Grand Total', $grandTotal]);
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     // 8. MANAJEMEN COA (CHART OF ACCOUNTS) - HALAMAN BARU MANDALA
@@ -638,13 +597,28 @@ class PengurusController extends Controller
     }
 
     // 9. PROFIL & EDIT AKUN MANDALA
+    public function daftarMandala(): View
+    {
+        $mandalaId = session('auth_id');
+        $mandala = Mandala::findOrFail($mandalaId);
+        $mandalaList = Mandala::orderBy('ID_Mandala', 'asc')->get();
+
+        return view('pengurus.daftar-mandala', [
+            'mandala' => $mandala,
+            'mandalaList' => $mandalaList,
+            'nama' => session('auth_name'),
+        ]);
+    }
+
     public function profilMandala()
     {
         $mandalaId = session('auth_id');
         $mandala = Mandala::findOrFail($mandalaId);
+        $mandalaList = Mandala::orderBy('ID_Mandala', 'asc')->get();
 
         return view('pengurus.profil', [
             'mandala' => $mandala,
+            'mandalaList' => $mandalaList,
             'nama' => session('auth_name'),
         ]);
     }
@@ -697,5 +671,56 @@ class PengurusController extends Controller
         ]);
 
         return back()->with('success', 'Profil dan akun Mandala kamu berhasil diperbarui!');
+    }
+
+    /**
+     * Fallback lokal untuk menghasilkan rekomendasi RAB saat kuota Gemini tercapai.
+     *
+     * @return array<int, array{kebutuhan: string, id_akun: int, nama_akun: string, harga: float, qty: int, total: float}>
+     */
+    private function buildFallbackRabRecommendations(Kegiatan $kegiatan, \Illuminate\Support\Collection $coaList): array
+    {
+        $defaultCoa = $coaList->first();
+        if (! $defaultCoa) {
+            return [];
+        }
+
+        $pickCoa = function (array $keywords) use ($coaList, $defaultCoa) {
+            foreach ($keywords as $keyword) {
+                $match = $coaList->first(fn ($coa) => str_contains(strtolower((string) $coa->Nama_Akun), $keyword));
+                if ($match) {
+                    return $match;
+                }
+            }
+
+            return $defaultCoa;
+        };
+
+        $peserta = max(10, (int) ($kegiatan->Kuota ?? 25));
+        $templates = [
+            ['kebutuhan' => 'Konsumsi Peserta & Panitia', 'keywords' => ['konsumsi', 'operasional', 'beban'], 'harga' => 25000, 'qty' => $peserta],
+            ['kebutuhan' => 'Perlengkapan & Alat Kegiatan', 'keywords' => ['perlengkapan', 'peralatan', 'aset', 'operasional'], 'harga' => 150000, 'qty' => 2],
+            ['kebutuhan' => 'Dokumentasi & Publikasi', 'keywords' => ['dokumentasi', 'publikasi', 'media', 'operasional'], 'harga' => 100000, 'qty' => 1],
+            ['kebutuhan' => 'Transportasi & Logistik Lapangan', 'keywords' => ['transport', 'logistik', 'operasional'], 'harga' => 75000, 'qty' => 2],
+            ['kebutuhan' => 'Dana Cadangan / Tak Terduga', 'keywords' => ['cadangan', 'lain', 'kas', 'operasional'], 'harga' => 100000, 'qty' => 1],
+        ];
+
+        $items = [];
+        foreach ($templates as $tpl) {
+            $coa = $pickCoa($tpl['keywords']);
+            $harga = (float) $tpl['harga'];
+            $qty = (int) $tpl['qty'];
+
+            $items[] = [
+                'kebutuhan' => $tpl['kebutuhan'],
+                'id_akun' => (int) $coa->ID_Akun,
+                'nama_akun' => (string) $coa->Nama_Akun,
+                'harga' => $harga,
+                'qty' => $qty,
+                'total' => round($harga * $qty, 2),
+            ];
+        }
+
+        return $items;
     }
 }

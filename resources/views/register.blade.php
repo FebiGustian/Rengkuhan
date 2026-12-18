@@ -197,5 +197,6 @@
             <a href="{{ $role === 'mandala' ? url('/login/mandala') : url('/login/volunteer') }}">Login di sini</a>
         </div>
     </div>
+@include('partials.custom-form-validation')
 </body>
 </html>
