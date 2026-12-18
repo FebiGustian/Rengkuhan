@@ -335,6 +335,47 @@ body {
 
         </div>
 
+        <div class="card" style="margin-top: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                <h3 style="margin: 0;">Daftar RAB Tersimpan</h3>
+                <form method="GET" action="{{ route('pengurus.generate.rab.ai') }}" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <input type="date" name="tanggal_mulai" value="{{ request('tanggal_mulai') }}" onchange="this.form.submit()" title="Tanggal mulai" style="padding: 7px 12px; border: 1px solid #d4cbe5; border-radius: 9px; font-size: 13px; color: #3b2a68; background: #fff;">
+                    <span style="font-size: 12.5px; color: #6a5c8e;">s/d</span>
+                    <input type="date" name="tanggal_selesai" value="{{ request('tanggal_selesai') }}" onchange="this.form.submit()" title="Tanggal selesai" style="padding: 7px 12px; border: 1px solid #d4cbe5; border-radius: 9px; font-size: 13px; color: #3b2a68; background: #fff;">
+                    <select name="sort_total" onchange="this.form.submit()" style="padding: 7px 12px; border: 1px solid #d4cbe5; border-radius: 9px; font-size: 13px; color: #3b2a68; background: #fff;">
+                        <option value="">Urutkan: Terbaru</option>
+                        <option value="highest" @selected(request('sort_total') === 'highest')>Total: Tertinggi → Terendah</option>
+                        <option value="lowest" @selected(request('sort_total') === 'lowest')>Total: Terendah → Tertinggi</option>
+                    </select>
+                    @if (request('tanggal_mulai') || request('tanggal_selesai') || request('sort_total'))
+                        <a href="{{ route('pengurus.generate.rab.ai') }}" style="padding: 7px 12px; border-radius: 9px; background: #f3effb; color: #5b3cc4; text-decoration: none; font-size: 12.5px; font-weight: 600;">Reset</a>
+                    @endif
+                </form>
+            </div>
+            @if ($savedRabs->isEmpty())
+                <p style="color: #8a7fa5; font-size: 13px; margin: 0;">Belum ada RAB yang tersimpan.</p>
+            @else
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    @foreach ($savedRabs as $rab)
+                        @php
+                            $grandTotal = $rab->detailRab->sum(fn ($d) => (float) $d->Harga_Satuan * (int) $d->Kuantitas);
+                        @endphp
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border: 1px solid #e6def5; border-radius: 12px; padding: 14px 18px; background: #faf8ff;">
+                            <div>
+                                <strong style="display: block; color: #3b2a68; font-size: 15px;">{{ $rab->kegiatan?->Nama_Kegiatan ?? 'Kegiatan #' . $rab->ID_Kegiatan }}</strong>
+                                <span style="font-size: 12.5px; color: #6a5c8e;">
+                                    Tanggal RAB: {{ \Carbon\Carbon::parse($rab->Tanggal)->format('d M Y') }} · {{ $rab->detailRab->count() }} item · Total: <strong>Rp {{ number_format($grandTotal, 0, ',', '.') }}</strong>
+                                </span>
+                            </div>
+                            <a href="{{ route('pengurus.rab.detail', $rab->ID_RAB) }}" style="padding: 8px 14px; border-radius: 9px; background: #5b3cc4; color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 600; white-space: nowrap;">
+                                Lihat Detail →
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
     </div>
 </main>
 
