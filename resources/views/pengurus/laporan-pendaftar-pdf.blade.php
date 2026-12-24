@@ -119,7 +119,7 @@ th {
 <div class="meta-box">
     <strong>Filter Kegiatan:</strong> {{ $kegiatanTerpilih->Nama_Kegiatan ?? 'Semua Kegiatan' }}<br>
     <strong>Periode Tanggal:</strong> {{ $startDate ? \Carbon\Carbon::parse($startDate)->format('d/m/Y') : 'Awal' }} s/d {{ $endDate ? \Carbon\Carbon::parse($endDate)->format('d/m/Y') : 'Sekarang' }}<br>
-    <strong>Dicetak Oleh:</strong> {{ $nama }} (Mandala) pada {{ now()->translatedFormat('d F Y, H:i') }} WIB
+    <strong>Dicetak Oleh:</strong> {{ $nama }} (Mandala) pada {{ now()->format('d/m/Y H:i') }} WIB
 </div>
 
 <table>
@@ -164,7 +164,7 @@ th {
 
 <div class="ttd-container">
     <div class="ttd-box">
-        Semarang, {{ now()->translatedFormat('d F Y') }}<br>
+        Semarang, {{ now()->format('d/m/Y') }}<br>
         Koordinator Mandala,<br><br><br><br>
         <strong>( {{ $nama }} )</strong>
     </div>

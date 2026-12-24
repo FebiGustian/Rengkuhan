@@ -25,6 +25,14 @@ class MidtransWebhookController extends Controller
         }
 
         $pembayaran = Pembayaran::where('Order_ID', $orderId)->first();
+
+        // Volunteer bisa saja membayar lewat sesi lama setelah mengganti metode. Pelunasannya tetap dicatat.
+        if (! $pembayaran
+            && in_array($request->input('transaction_status'), ['settlement', 'capture'], true)
+            && preg_match('/^AKSIARA-(\d+)-/', $orderId, $cocok)) {
+            $pembayaran = Pembayaran::find((int) $cocok[1]);
+        }
+
         if (! $pembayaran) {
             return response()->json(['message' => 'Data pembayaran tidak ditemukan.'], 404);
         }

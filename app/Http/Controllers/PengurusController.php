@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Coa;
-use App\Models\DetailRab;
 use App\Models\Kegiatan;
 use App\Models\Mandala;
 use App\Models\Notifikasi;
@@ -11,16 +9,13 @@ use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use App\Models\Rab;
 use App\Models\Volunteer;
+use App\Services\IngatLoginService;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 
 class PengurusController extends Controller
 {
@@ -107,23 +102,40 @@ class PengurusController extends Controller
     // 2. KELOLA KEGIATAN FIGMA
     public function kelolaKegiatan(Request $request)
     {
-        $query = Kegiatan::withCount('pendaftaran')->with(['mandala', 'rab.detailRab.coa']);
+        $filter = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'kategori' => ['nullable', 'string', 'max:50'],
+            'kegiatan_id' => ['nullable', 'integer'],
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+        ]);
 
-        if ($request->filled('search')) {
-            $query->where('Nama_Kegiatan', 'like', '%'.$request->search.'%');
-        }
-
-        if ($request->filled('kategori') && $request->kategori !== 'Semua kategori') {
-            $query->where('Kategori', $request->kategori);
-        }
-
-        $kegiatanList = $query->orderBy('Tanggal_Kegiatan', 'desc')->get();
+        $kegiatanList = Kegiatan::withCount('pendaftaran')
+            ->when($filter['search'] ?? null, fn ($query, $kata) => $query->where('Nama_Kegiatan', 'like', '%'.$kata.'%'))
+            ->when($filter['kategori'] ?? null, fn ($query, $program) => $query->where('Kategori', $program))
+            ->when($filter['kegiatan_id'] ?? null, fn ($query, $id) => $query->whereKey($id))
+            ->when($filter['tanggal_mulai'] ?? null, fn ($query, $tanggal) => $query->whereDate('Tanggal_Kegiatan', '>=', $tanggal))
+            ->when($filter['tanggal_selesai'] ?? null, fn ($query, $tanggal) => $query->whereDate('Tanggal_Kegiatan', '<=', $tanggal))
+            ->orderByDesc('Tanggal_Kegiatan')
+            ->orderByDesc('ID_Kegiatan')
+            ->paginate(5)
+            ->withQueryString();
 
         return view('pengurus.kelola-kegiatan', [
             'kegiatanList' => $kegiatanList,
+            'semuaKegiatan' => Kegiatan::orderBy('Nama_Kegiatan')->get(['ID_Kegiatan', 'Nama_Kegiatan']),
+            'programList' => Kegiatan::daftarProgram(),
+            'filter' => $filter,
             'nama' => session('auth_name'),
-            'search' => $request->search,
-            'kategori' => $request->kategori,
+        ]);
+    }
+
+    public function detailKegiatan(int $id): View
+    {
+        return view('pengurus.detail-kegiatan', [
+            'kegiatan' => Kegiatan::with(['mandala', 'pendaftaran.volunteer', 'pendaftaran.pembayaran'])->findOrFail($id),
+            'rabList' => Rab::with('detailRab')->has('detailRab')->where('ID_Kegiatan', $id)->orderByDesc('ID_RAB')->get(),
+            'nama' => session('auth_name'),
         ]);
     }
 
@@ -131,6 +143,7 @@ class PengurusController extends Controller
     public function formTambahKegiatan()
     {
         return view('pengurus.tambah-kegiatan', [
+            'programList' => Kegiatan::daftarProgram(),
             'nama' => session('auth_name'),
         ]);
     }
@@ -216,6 +229,7 @@ class PengurusController extends Controller
 
         return view('pengurus.edit-kegiatan', [
             'kegiatan' => $kegiatan,
+            'programList' => Kegiatan::daftarProgram(),
             'nama' => session('auth_name'),
         ]);
     }
@@ -228,7 +242,7 @@ class PengurusController extends Controller
         $validated = $request->validate([
             'nama_kegiatan' => 'required|string|max:150',
             'kategori' => 'required|string|max:50',
-            'tanggal_kegiatan' => 'required|date|after_or_equal:today',
+            'tanggal_kegiatan' => $request->date('tanggal_kegiatan')?->isSameDay($kegiatan->Tanggal_Kegiatan) ? 'required|date' : 'required|date|after_or_equal:today',
             'waktu' => 'nullable|string|max:50',
             'lokasi' => 'required|string|max:100',
             'penyelenggara' => 'nullable|string|max:100',
@@ -277,6 +291,7 @@ class PengurusController extends Controller
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
                 $q->where('Nama', 'like', '%'.$request->search.'%')
+                    ->orWhere('Nama_Panggilan', 'like', '%'.$request->search.'%')
                     ->orWhere('Email', 'like', '%'.$request->search.'%');
             });
         }
@@ -287,7 +302,7 @@ class PengurusController extends Controller
             $query->doesntHave('pendaftaran');
         }
 
-        $volunteerList = $query->orderBy('ID_Volunteer', 'desc')->get();
+        $volunteerList = $query->orderBy('ID_Volunteer', 'desc')->paginate(10)->withQueryString();
         $totalVolunteer = Volunteer::count();
         $volunteerAktif = Volunteer::has('pendaftaran')->count();
         $volunteerNonAktif = $totalVolunteer - $volunteerAktif;
@@ -299,6 +314,14 @@ class PengurusController extends Controller
             'volunteerNonAktif' => $volunteerNonAktif,
             'nama' => session('auth_name'),
             'search' => $request->search,
+        ]);
+    }
+
+    public function detailVolunteer(int $id): View
+    {
+        return view('pengurus.detail-volunteer', [
+            'volunteer' => Volunteer::with(['pendaftaran' => fn ($query) => $query->with(['kegiatan', 'pembayaran'])->orderByDesc('Tanggal_Pendaftaran')])->findOrFail($id),
+            'nama' => session('auth_name'),
         ]);
     }
 
@@ -365,289 +388,49 @@ class PengurusController extends Controller
     }
 
     // 6. REKAP PEMBAYARAN FIGMA (DENGAN FILTER STATUS, METODE & CARI)
-    public function rekapPembayaran(Request $request)
+    public function rekapPembayaran(Request $request): View
     {
-        $query = Pembayaran::with(['pendaftaran.volunteer', 'pendaftaran.kegiatan']);
+        $filter = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'kegiatan_id' => ['nullable', 'integer'],
+            'status' => ['nullable', 'string', 'max:30'],
+            'metode' => ['nullable', 'string', 'max:50'],
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+        ]);
+        $berbayar = Pembayaran::where('Nominal', '>', 0);
 
-        if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->whereHas('pendaftaran.volunteer', function ($v) use ($request) {
-                    $v->where('Nama', 'like', '%'.$request->search.'%');
-                })->orWhereHas('pendaftaran.kegiatan', function ($k) use ($request) {
-                    $k->where('Nama_Kegiatan', 'like', '%'.$request->search.'%');
-                });
-            });
-        }
-
-        if ($request->filled('status') && $request->status !== 'all') {
-            if (in_array($request->status, ['Menunggu', 'Menunggu Verifikasi'], true)) {
-                $query->whereIn('Status', ['Menunggu', 'Menunggu Verifikasi']);
-            } else {
-                $query->where('Status', $request->status);
-            }
-        }
-
-        if ($request->filled('metode') && $request->metode !== 'all') {
-            $query->where('Metode_Pembayaran', $request->metode);
-        }
-
-        $pembayaranList = $query->orderBy('ID_Pembayaran', 'desc')->get();
-
-        $totalDiterima = Pembayaran::where('Status', 'Lunas')->sum('Nominal');
-        $totalMenunggu = Pembayaran::where('Status', '!=', 'Lunas')->sum('Nominal');
+        $pembayaranList = (clone $berbayar)->with(['pendaftaran.volunteer', 'pendaftaran.kegiatan'])
+            ->when($filter['search'] ?? null, fn ($query, $kata) => $query->where(fn ($grup) => $grup
+                ->whereHas('pendaftaran.volunteer', fn ($q) => $q->where('Nama', 'like', '%'.$kata.'%'))
+                ->orWhereHas('pendaftaran.kegiatan', fn ($q) => $q->where('Nama_Kegiatan', 'like', '%'.$kata.'%'))))
+            ->when($filter['kegiatan_id'] ?? null, fn ($query, $id) => $query->whereHas('pendaftaran', fn ($q) => $q->where('ID_Kegiatan', $id)))
+            ->when($filter['status'] ?? null, fn ($query, $status) => $query->whereIn('Status', $status === 'Menunggu' ? ['Menunggu', 'Menunggu Verifikasi'] : [$status]))
+            ->when($filter['metode'] ?? null, fn ($query, $metode) => $query->where('Metode_Pembayaran', $metode))
+            ->when($filter['tanggal_mulai'] ?? null, fn ($query, $tanggal) => $query->whereDate('Waktu_Bayar', '>=', $tanggal))
+            ->when($filter['tanggal_selesai'] ?? null, fn ($query, $tanggal) => $query->whereDate('Waktu_Bayar', '<=', $tanggal))
+            ->orderByDesc('ID_Pembayaran')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('pengurus.rekap-pembayaran', [
             'pembayaranList' => $pembayaranList,
-            'totalDiterima' => $totalDiterima,
-            'totalMenunggu' => $totalMenunggu,
-            'nama' => session('auth_name'),
-            'filterSearch' => $request->search,
-            'filterStatus' => $request->status,
-            'filterMetode' => $request->metode,
-        ]);
-    }
-
-    // 7. GENERATE RAB DENGAN AI (TERINTEGRASI COA)
-    public function generateRabAi(Request $request): View
-    {
-        $validated = [];
-
-        if ($request->isMethod('post')) {
-            $validated = $request->validate([
-                'kegiatan_id' => ['required', 'integer', 'exists:kegiatan,ID_Kegiatan'],
-                'deskripsi_kebutuhan' => ['nullable', 'string', 'max:2000'],
-                'catatan_biaya' => ['nullable', 'string', 'max:2000'],
-            ]);
-        }
-
-        $kegiatanList = Kegiatan::with('rab.detailRab.coa')->orderBy('Tanggal_Kegiatan', 'desc')->get();
-        $selectedKegiatanId = $validated['kegiatan_id'] ?? $request->query('kegiatan_id', $kegiatanList->first()->ID_Kegiatan ?? null);
-        $kegiatan = $selectedKegiatanId ? Kegiatan::with('rab.detailRab.coa')->find($selectedKegiatanId) : null;
-        $coaList = Coa::orderBy('ID_Akun', 'asc')->get();
-
-        $rekomendasi = null;
-        $generateError = null;
-
-        if ($request->isMethod('post') && $kegiatan) {
-            $apiKey = config('services.gemini.api_key');
-
-            if (blank($apiKey)) {
-                $generateError = 'Gemini API key belum tersedia. Tambahkan GEMINI_API_KEY ke file .env untuk menggunakan fitur ini.';
-            } elseif ($coaList->isEmpty()) {
-                $generateError = 'Daftar akun COA masih kosong. Tambahkan akun biaya terlebih dahulu sebelum membuat rekomendasi RAB.';
-            } else {
-                $coaOptions = $coaList->map(fn (Coa $coa): array => [
-                    'id' => (int) $coa->ID_Akun,
-                    'nama' => $coa->Nama_Akun,
-                    'jenis' => $coa->Jenis_Akun,
-                    'posisi' => $coa->Posisi,
-                ])->values()->all();
-
-                $prompt = implode("\n", [
-                    'Buat rekomendasi Rencana Anggaran Biaya (RAB) dalam Bahasa Indonesia untuk kegiatan sosial berikut.',
-                    'Gunakan hanya kebutuhan yang relevan dengan kegiatan dan catatan pengurus. Hindari item duplikat dan jangan mengarang jumlah peserta di luar kuota.',
-                    'Harga satuan harus berupa estimasi wajar dalam Rupiah tanpa simbol mata uang. Kuantitas harus bilangan bulat positif.',
-                    'Pilih id_akun hanya dari daftar COA yang tersedia. Gunakan akun berjenis Beban untuk biaya kegiatan bila tersedia.',
-                    'Kegiatan: '.$kegiatan->Nama_Kegiatan,
-                    'Kategori: '.($kegiatan->Kategori ?? 'Umum'),
-                    'Lokasi: '.($kegiatan->Lokasi ?? 'Belum ditentukan'),
-                    'Tanggal: '.($kegiatan->Tanggal_Kegiatan ?? 'Belum ditentukan'),
-                    'Kuota volunteer: '.($kegiatan->Kuota ?? 0),
-                    'Deskripsi kegiatan: '.($kegiatan->Deskripsi ?: 'Tidak ada'),
-                    'Tujuan kegiatan: '.($kegiatan->Tujuan ?: 'Tidak ada'),
-                    'Aktivitas volunteer: '.($kegiatan->Aktivitas ?: 'Tidak ada'),
-                    'Kebutuhan tambahan: '.($validated['deskripsi_kebutuhan'] ?? 'Tidak ada'),
-                    'Catatan biaya khusus: '.($validated['catatan_biaya'] ?? 'Tidak ada'),
-                    'Daftar COA (JSON): '.json_encode($coaOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                ]);
-
-                $responseJsonSchema = [
-                    'type' => 'object',
-                    'properties' => [
-                        'items' => [
-                            'type' => 'array',
-                            'items' => [
-                                'type' => 'object',
-                                'properties' => [
-                                    'kebutuhan' => ['type' => 'string'],
-                                    'id_akun' => ['type' => 'integer'],
-                                    'harga' => ['type' => 'number'],
-                                    'qty' => ['type' => 'integer'],
-                                ],
-                                'required' => ['kebutuhan', 'id_akun', 'harga', 'qty'],
-                            ],
-                        ],
-                    ],
-                    'required' => ['items'],
-                ];
-
-                $rekomendasi = $this->buildFallbackRabRecommendations($kegiatan, $coaList);
-            }
-        }
-
-        $savedRabsQuery = Rab::with(['kegiatan', 'detailRab.coa'])
-            ->has('detailRab')
-            ->orderByDesc('ID_RAB');
-
-        if ($request->filled('tanggal_mulai')) {
-            $savedRabsQuery->whereDate('Tanggal', '>=', $request->input('tanggal_mulai'));
-        }
-
-        if ($request->filled('tanggal_selesai')) {
-            $savedRabsQuery->whereDate('Tanggal', '<=', $request->input('tanggal_selesai'));
-        }
-
-        $savedRabs = $savedRabsQuery->get();
-
-        if ($request->input('sort_total') === 'highest') {
-            $savedRabs = $savedRabs->sortByDesc(
-                fn ($rab) => $rab->detailRab->sum(fn ($d) => (float) $d->Harga_Satuan * (int) $d->Kuantitas)
-            )->values();
-        } elseif ($request->input('sort_total') === 'lowest') {
-            $savedRabs = $savedRabs->sortBy(
-                fn ($rab) => $rab->detailRab->sum(fn ($d) => (float) $d->Harga_Satuan * (int) $d->Kuantitas)
-            )->values();
-        }
-
-        return view('pengurus.generate-rab-ai', [
-            'kegiatanList' => $kegiatanList,
-            'kegiatan' => $kegiatan,
-            'coaList' => $coaList,
-            'rekomendasi' => $rekomendasi,
-            'generateError' => $generateError,
-            'savedRabs' => $savedRabs,
+            'jumlahTransaksi' => (clone $berbayar)->count(),
+            'jumlahLunas' => (clone $berbayar)->where('Status', 'Lunas')->count(),
+            'totalDiterima' => (clone $berbayar)->where('Status', 'Lunas')->sum('Nominal'),
+            'kegiatanList' => Kegiatan::orderBy('Nama_Kegiatan')->get(['ID_Kegiatan', 'Nama_Kegiatan']),
+            'metodeList' => (clone $berbayar)->whereNotNull('Metode_Pembayaran')->distinct()->orderBy('Metode_Pembayaran')->pluck('Metode_Pembayaran'),
+            'filter' => $filter,
             'nama' => session('auth_name'),
         ]);
     }
 
-    public function detailRab(int $idRab): View
+    public function detailPembayaran(int $id): View
     {
-        $rab = Rab::with(['kegiatan', 'detailRab.coa'])->findOrFail($idRab);
-
-        return view('pengurus.detail-rab', [
-            'rab' => $rab,
+        return view('pengurus.detail-pembayaran', [
+            'pembayaran' => Pembayaran::with(['pendaftaran.volunteer', 'pendaftaran.kegiatan'])->findOrFail($id),
             'nama' => session('auth_name'),
         ]);
-    }
-
-    // SIMPAN REKOMENDASI AI KE RAB KEGIATAN
-    public function simpanRekomendasiRab(Request $request, int $idKegiatan): \Symfony\Component\HttpFoundation\StreamedResponse
-    {
-        $kegiatan = Kegiatan::findOrFail($idKegiatan);
-        $validated = $request->validate([
-            'items' => ['required', 'array', 'min:1', 'max:20'],
-            'items.*.kebutuhan' => ['required', 'string', 'max:150'],
-            'items.*.id_akun' => ['required', 'integer', 'exists:coa,ID_Akun'],
-            'items.*.harga' => ['required', 'numeric', 'min:1', 'max:1000000000'],
-            'items.*.qty' => ['required', 'integer', 'min:1', 'max:100000'],
-        ]);
-        $rab = Rab::firstOrCreate(['ID_Kegiatan' => $kegiatan->ID_Kegiatan], ['Tanggal' => now()->toDateString()]);
-
-        DB::transaction(function () use ($validated, $rab): void {
-            foreach ($validated['items'] as $item) {
-                DetailRab::create([
-                    'ID_RAB' => $rab->ID_RAB,
-                    'ID_Akun' => $item['id_akun'],
-                    'Nama_Kebutuhan' => $item['kebutuhan'],
-                    'Harga_Satuan' => $item['harga'],
-                    'Kuantitas' => $item['qty'],
-                ]);
-            }
-        });
-
-        $coaById = Coa::whereIn('ID_Akun', collect($validated['items'])->pluck('id_akun'))->get()->keyBy('ID_Akun');
-        $filename = 'rab-'.\Illuminate\Support\Str::slug($kegiatan->Nama_Kegiatan ?: 'kegiatan').'.csv';
-
-        return response()->streamDownload(function () use ($kegiatan, $validated, $coaById): void {
-            $out = fopen('php://output', 'w');
-            // UTF-8 BOM agar terbaca rapi di Excel
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Rekomendasi RAB', $kegiatan->Nama_Kegiatan]);
-            fputcsv($out, ['Tanggal', now()->format('d-m-Y')]);
-            fputcsv($out, []);
-            fputcsv($out, ['No', 'Kebutuhan', 'Akun COA', 'Harga Satuan', 'Qty', 'Total']);
-
-            $grandTotal = 0;
-            foreach ($validated['items'] as $index => $item) {
-                $harga = (float) $item['harga'];
-                $qty = (int) $item['qty'];
-                $total = $harga * $qty;
-                $grandTotal += $total;
-                $coaName = $coaById->get($item['id_akun'])?->Nama_Akun ?? '-';
-
-                fputcsv($out, [
-                    $index + 1,
-                    $item['kebutuhan'],
-                    $coaName,
-                    $harga,
-                    $qty,
-                    $total,
-                ]);
-            }
-
-            fputcsv($out, ['', '', '', '', 'Grand Total', $grandTotal]);
-            fclose($out);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
-    }
-
-    // 8. MANAJEMEN COA (CHART OF ACCOUNTS) - HALAMAN BARU MANDALA
-    public function indexCoa(Request $request): View
-    {
-        $coaList = Coa::withCount('jurnalUmum')->orderBy('ID_Akun', 'asc')->get();
-        $editId = $request->query('edit');
-        $editCoa = $editId === null ? null : Coa::findOrFail($editId);
-
-        return view('pengurus.coa-index', [
-            'coaList' => $coaList,
-            'editCoa' => $editCoa,
-            'nama' => session('auth_name'),
-        ]);
-    }
-
-    public function storeCoa(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'nama_akun' => 'required|string|max:100',
-            'jenis_akun' => ['required', Rule::in(['Aset', 'Modal', 'Pendapatan'])],
-            'posisi' => 'required|in:Debit,Kredit',
-        ]);
-
-        Coa::create([
-            'Nama_Akun' => $validated['nama_akun'],
-            'Jenis_Akun' => $validated['jenis_akun'],
-            'Posisi' => $validated['posisi'],
-        ]);
-
-        return back()->with('success', 'Akun COA baru berhasil ditambahkan!');
-    }
-
-    public function updateCoa(Request $request, int $id): RedirectResponse
-    {
-        $validated = $request->validate([
-            'nama_akun' => ['required', 'string', 'max:100'],
-            'jenis_akun' => ['required', Rule::in(['Aset', 'Modal', 'Pendapatan'])],
-            'posisi' => ['required', Rule::in(['Debit', 'Kredit'])],
-        ]);
-
-        $coa = Coa::findOrFail($id);
-        $coa->update([
-            'Nama_Akun' => $validated['nama_akun'],
-            'Jenis_Akun' => $validated['jenis_akun'],
-            'Posisi' => $validated['posisi'],
-        ]);
-
-        return redirect()->route('pengurus.coa.index')
-            ->with('success', 'Akun COA berhasil diperbarui.');
-    }
-
-    public function destroyCoa(int $id): RedirectResponse
-    {
-        $coa = Coa::findOrFail($id);
-        $coa->delete();
-
-        return back()->with('success', 'Akun COA berhasil dihapus.');
     }
 
     public function destroyKegiatan(int $id): RedirectResponse
@@ -687,6 +470,23 @@ class PengurusController extends Controller
         ]);
     }
 
+    public function ubahStatusMandala(int $id, IngatLoginService $ingatLogin): RedirectResponse
+    {
+        $mandala = Mandala::where('Status_Verifikasi', Mandala::STATUS_APPROVED)->findOrFail($id);
+
+        if ($mandala->ID_Mandala === (int) session('auth_id')) {
+            return back()->with('error', 'Kamu tidak dapat menonaktifkan akunmu sendiri.');
+        }
+
+        $mandala->update(['Status_Aktif' => ! $mandala->Status_Aktif]);
+
+        if (! $mandala->Status_Aktif) {
+            $ingatLogin->cabutSemua('mandala', $mandala->ID_Mandala);
+        }
+
+        return back()->with('success', 'Akun '.$mandala->Nama.' sekarang '.($mandala->Status_Aktif ? 'aktif.' : 'nonaktif dan tidak dapat masuk.'));
+    }
+
     public function profilMandala()
     {
         $mandalaId = session('auth_id');
@@ -717,8 +517,8 @@ class PengurusController extends Controller
             'email.required' => 'Email wajib diisi.',
             'email.unique' => 'Email sudah digunakan oleh pengurus lain.',
             'no_telpon.required' => 'Nomor WhatsApp / telepon wajib diisi.',
-            'password.min' => 'Password baru minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak sesuai.',
         ]);
 
         $mandala->Nama = $validated['nama'];
@@ -728,6 +528,7 @@ class PengurusController extends Controller
 
         if (! empty($validated['password'])) {
             $mandala->Password = Hash::make($validated['password']);
+            app(IngatLoginService::class)->cabutSemua('mandala', $mandala->ID_Mandala);
         }
 
         $fotoLama = $mandala->Foto_Profil;
@@ -748,56 +549,5 @@ class PengurusController extends Controller
         ]);
 
         return back()->with('success', 'Profil dan akun Mandala kamu berhasil diperbarui!');
-    }
-
-    /**
-     * Fallback lokal untuk menghasilkan rekomendasi RAB saat kuota Gemini tercapai.
-     *
-     * @return array<int, array{kebutuhan: string, id_akun: int, nama_akun: string, harga: float, qty: int, total: float}>
-     */
-    private function buildFallbackRabRecommendations(Kegiatan $kegiatan, \Illuminate\Support\Collection $coaList): array
-    {
-        $defaultCoa = $coaList->first();
-        if (! $defaultCoa) {
-            return [];
-        }
-
-        $pickCoa = function (array $keywords) use ($coaList, $defaultCoa) {
-            foreach ($keywords as $keyword) {
-                $match = $coaList->first(fn ($coa) => str_contains(strtolower((string) $coa->Nama_Akun), $keyword));
-                if ($match) {
-                    return $match;
-                }
-            }
-
-            return $defaultCoa;
-        };
-
-        $peserta = max(10, (int) ($kegiatan->Kuota ?? 25));
-        $templates = [
-            ['kebutuhan' => 'Konsumsi Peserta & Panitia', 'keywords' => ['konsumsi', 'operasional', 'beban'], 'harga' => 25000, 'qty' => $peserta],
-            ['kebutuhan' => 'Perlengkapan & Alat Kegiatan', 'keywords' => ['perlengkapan', 'peralatan', 'aset', 'operasional'], 'harga' => 150000, 'qty' => 2],
-            ['kebutuhan' => 'Dokumentasi & Publikasi', 'keywords' => ['dokumentasi', 'publikasi', 'media', 'operasional'], 'harga' => 100000, 'qty' => 1],
-            ['kebutuhan' => 'Transportasi & Logistik Lapangan', 'keywords' => ['transport', 'logistik', 'operasional'], 'harga' => 75000, 'qty' => 2],
-            ['kebutuhan' => 'Dana Cadangan / Tak Terduga', 'keywords' => ['cadangan', 'lain', 'kas', 'operasional'], 'harga' => 100000, 'qty' => 1],
-        ];
-
-        $items = [];
-        foreach ($templates as $tpl) {
-            $coa = $pickCoa($tpl['keywords']);
-            $harga = (float) $tpl['harga'];
-            $qty = (int) $tpl['qty'];
-
-            $items[] = [
-                'kebutuhan' => $tpl['kebutuhan'],
-                'id_akun' => (int) $coa->ID_Akun,
-                'nama_akun' => (string) $coa->Nama_Akun,
-                'harga' => $harga,
-                'qty' => $qty,
-                'total' => round($harga * $qty, 2),
-            ];
-        }
-
-        return $items;
     }
 }

@@ -31,7 +31,18 @@ class Mandala extends Model
         'No_Telpon',
         'Foto_Profil',
         'Status_Verifikasi',
+        'Status_Aktif',
     ];
+
+    protected function casts(): array
+    {
+        return ['Status_Aktif' => 'boolean'];
+    }
+
+    public function bolehMasuk(): bool
+    {
+        return $this->Status_Verifikasi === self::STATUS_APPROVED && $this->Status_Aktif;
+    }
 
     protected $hidden = [
         'Password',

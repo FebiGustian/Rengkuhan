@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Profil | Ranah Rengkuh</title>
+    <title>Ubah Profil | Ranah Rengkuh</title>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; background: #eaf4ff; color: #43396d; font-family: 'Segoe UI', Arial, sans-serif; }
@@ -38,11 +38,11 @@
 @include('volunteer.partials.sidebar', ['activeMenu' => 'profile'])
 <main class="main">
     <header class="topbar">
-        <span>Volunteer Portal · Edit Profil</span>
+        <span>Ubah Profil</span>
         @include('partials.account-header-actions', ['role' => 'volunteer', 'photoOnlyAvatar' => true])
     </header>
     <section class="content">
-        <h1 class="page-title">Edit Profil Akun</h1>
+        <h1 class="page-title">Ubah Profil Akun</h1>
         <p class="page-subtitle">Perbarui foto dan informasi akun volunteer.</p>
         @if (session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
         @if ($errors->any())<div class="alert alert-error" role="alert">{{ $errors->first() }}</div>@endif
@@ -53,7 +53,7 @@
                     @if ($volunteer->Foto_Profil)
                         <img class="photo-preview" id="profile-photo-preview" src="{{ asset('storage/'.$volunteer->Foto_Profil) }}" alt="Foto profil saat ini">
                     @else
-                        <img class="photo-preview" id="profile-photo-preview" src="" alt="Preview foto profil" hidden>
+                        <img class="photo-preview" id="profile-photo-preview" src="" alt="Pratinjau foto profil" hidden>
                     @endif
                     <div>
                         <label class="field-label" for="foto_profil">Foto profil</label>
@@ -68,6 +68,9 @@
                         <input class="form-control" id="nama" name="nama" type="text" value="{{ old('nama', $volunteer->Nama) }}" required>
                         @error('nama')<span class="error">{{ $message }}</span>@enderror
                     </div>
+<div class="form-group"><label class="" for="nama_panggilan">Nama panggilan</label><input class="form-control" id="nama_panggilan" name="nama_panggilan" maxlength="50" value="{{ old('nama_panggilan', $volunteer->Nama_Panggilan) }}" required>@error('nama_panggilan')<span class="error" style="color:#b42318;font-size:11px">{{ $message }}</span>@enderror</div>
+<div class="form-group"><label class="" for="umur">Umur</label><input class="form-control" id="umur" name="umur" type="number" min="10" max="100" value="{{ old('umur', $volunteer->Umur) }}" required>@error('umur')<span class="error" style="color:#b42318;font-size:11px">{{ $message }}</span>@enderror</div>
+<div class="form-group"><label class="" for="jenis_kelamin">Jenis kelamin</label><select class="form-control" id="jenis_kelamin" name="jenis_kelamin" required><option value="">Pilih</option>@foreach (['Laki-laki', 'Perempuan'] as $jk)<option @selected(old('jenis_kelamin', $volunteer->Jenis_Kelamin) === $jk)>{{ $jk }}</option>@endforeach</select>@error('jenis_kelamin')<span class="error" style="color:#b42318;font-size:11px">{{ $message }}</span>@enderror</div>
                     <div class="form-group">
                         <label for="email">Email akun</label>
                         <input class="form-control" id="email" type="email" value="{{ $volunteer->Email }}" disabled>
@@ -77,6 +80,8 @@
                         <input class="form-control" id="no_telpon" name="no_telpon" type="text" value="{{ old('no_telpon', $volunteer->No_Telpon) }}" required>
                         @error('no_telpon')<span class="error">{{ $message }}</span>@enderror
                     </div>
+<div class="form-group"><label class="" for="instagram">Nama pengguna Instagram (opsional)</label><input class="form-control" id="instagram" name="instagram" maxlength="31" placeholder="contoh: ranahrengkuh" value="{{ old('instagram', $volunteer->Instagram) }}">@error('instagram')<span class="error" style="color:#b42318;font-size:11px">{{ $message }}</span>@enderror</div>
+<div class="form-group"><label class="" for="alamat_domisili">Alamat domisili</label><input class="form-control" id="alamat_domisili" name="alamat_domisili" maxlength="255" value="{{ old('alamat_domisili', $volunteer->Alamat_Domisili) }}" required>@error('alamat_domisili')<span class="error" style="color:#b42318;font-size:11px">{{ $message }}</span>@enderror</div>
                 </div>
                 <button class="btn-primary" type="submit">Simpan Perubahan</button>
             </form>

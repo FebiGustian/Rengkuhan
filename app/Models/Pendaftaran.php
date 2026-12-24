@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Pendaftaran extends Model
 {
     protected $table = 'pendaftaran';
+
     protected $primaryKey = 'ID_Pendaftaran';
 
     public $timestamps = false;
@@ -27,6 +28,16 @@ class Pendaftaran extends Model
         return [
             'Tanggal_Pendaftaran' => 'date',
         ];
+    }
+
+    public function pembayaranTerakhir(): ?Pembayaran
+    {
+        return $this->pembayaran->sortByDesc('ID_Pembayaran')->first();
+    }
+
+    public function nomor(): string
+    {
+        return 'RR-REG-'.$this->Tanggal_Pendaftaran->format('Ymd').'-'.str_pad((string) $this->ID_Pendaftaran, 3, '0', STR_PAD_LEFT);
     }
 
     public function volunteer(): BelongsTo

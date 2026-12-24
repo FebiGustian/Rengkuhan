@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kegiatan;
-use App\Models\Notifikasi;
 use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use App\Models\Volunteer;
@@ -12,69 +11,92 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 class VolunteerController extends Controller
 {
-    public function dashboard(Request $request)
+    public function dashboard(): View
     {
-        $volunteerId = session('auth_id');
-        $volunteer = Volunteer::findOrFail($volunteerId);
+        $volunteer = Volunteer::findOrFail(session('auth_id'));
 
-        $pendaftaranList = Pendaftaran::with(['kegiatan.mandala', 'pembayaran'])
-            ->where('ID_Volunteer', $volunteerId)
-            ->orderBy('Tanggal_Pendaftaran', 'desc')
+        $pendaftaranList = Pendaftaran::with(['kegiatan', 'pembayaran'])
+            ->where('ID_Volunteer', $volunteer->ID_Volunteer)
+            ->whereHas('kegiatan')
+            ->get();
+        // Kegiatan terdekat lebih dulu, lalu kegiatan yang sudah selesai dari yang terbaru.
+        [$akanDatang, $selesai] = $pendaftaranList->partition(fn (Pendaftaran $p): bool => ! $p->kegiatan->sudahLewat());
+        $akanDatang = $akanDatang->sortBy(fn (Pendaftaran $p) => $p->kegiatan->Tanggal_Kegiatan)->values();
+        $selesai = $selesai->sortByDesc(fn (Pendaftaran $p) => $p->kegiatan->Tanggal_Kegiatan)->values();
+
+        $kegiatanTersedia = Kegiatan::withCount('pendaftaran')
+            ->whereDate('Tanggal_Kegiatan', '>=', today())
+            ->whereNotIn('ID_Kegiatan', $pendaftaranList->pluck('ID_Kegiatan'))
+            ->orderBy('Tanggal_Kegiatan')
+            ->limit(8)
             ->get();
 
-        $registeredKegiatanIds = $pendaftaranList->pluck('ID_Kegiatan')->toArray();
-
-        $kegiatanTersedia = Kegiatan::with('mandala')
-            ->withCount('pendaftaran')
-            ->where('Tanggal_Kegiatan', '>=', now()->toDateString())
-            ->orderBy('Tanggal_Kegiatan', 'asc')
-            ->get();
-
-        $riwayatKegiatan = Pendaftaran::with('kegiatan')
-            ->where('ID_Volunteer', $volunteerId)
-            ->whereHas('kegiatan', function ($q) {
-                $q->where('Tanggal_Kegiatan', '<', now()->toDateString());
-            })
-            ->get();
-
-        $totalDiikuti = $pendaftaranList->count();
-        $totalSelesai = $riwayatKegiatan->count();
-        $menungguPembayaran = Pembayaran::whereHas('pendaftaran', function ($q) use ($volunteerId) {
-            $q->where('ID_Volunteer', $volunteerId);
-        })->whereIn('Status', ['Menunggu', 'Menunggu Verifikasi'])->count();
-        $notifikasiList = Notifikasi::query()
-            ->where('Penerima_Tipe', 'volunteer')
-            ->where('Penerima_ID', $volunteerId)
-            ->orderByDesc('created_at')
-            ->orderByDesc('ID_Notifikasi')
-            ->limit(5)
-            ->get();
-        $notifikasiBelumDibaca = Notifikasi::query()
-            ->where('Penerima_Tipe', 'volunteer')
-            ->where('Penerima_ID', $volunteerId)
-            ->whereNull('Dibaca_Pada')
-            ->count();
+        $tagihan = $pendaftaranList->map(fn (Pendaftaran $p) => $p->pembayaranTerakhir())
+            ->filter(fn (?Pembayaran $bayar): bool => $bayar !== null && (float) $bayar->Nominal > 0);
 
         return view('dashboard', [
-            'roleLabel' => 'Volunteer',
             'volunteer' => $volunteer,
             'nama' => session('auth_name'),
-            'pendaftaranList' => $pendaftaranList,
-            'registeredKegiatanIds' => $registeredKegiatanIds,
+            'kegiatanSaya' => $akanDatang->concat($selesai)->take(2),
             'kegiatanTersedia' => $kegiatanTersedia,
-            'riwayatKegiatan' => $riwayatKegiatan,
-            'totalDiikuti' => $totalDiikuti,
-            'totalSelesai' => $totalSelesai,
-            'menungguPembayaran' => $menungguPembayaran,
-            'notifikasiList' => $notifikasiList,
-            'notifikasiBelumDibaca' => $notifikasiBelumDibaca,
+            'totalDiikuti' => $pendaftaranList->count(),
+            'totalTagihan' => $tagihan->count(),
+            'totalLunas' => $tagihan->where('Status', 'Lunas')->count(),
+            'pengumuman' => $this->susunPengumuman($volunteer, $akanDatang, $kegiatanTersedia),
         ]);
+    }
+
+    /**
+     * Pengingat otomatis dari data volunteer: tagihan, jadwal terdekat, profil, lalu kegiatan baru.
+     *
+     * @param  Collection<int, Pendaftaran>  $akanDatang
+     * @param  Collection<int, Kegiatan>  $kegiatanTersedia
+     * @return Collection<int, array{judul: string, isi: array<int, string>, url: string, tombol: string}>
+     */
+    private function susunPengumuman(Volunteer $volunteer, Collection $akanDatang, Collection $kegiatanTersedia): Collection
+    {
+        $jadwal = fn (Kegiatan $kegiatan): string => $kegiatan->Tanggal_Kegiatan->format('d/m/Y').($kegiatan->Waktu ? ', '.$kegiatan->Waktu : '');
+        [$belumBayar, $siap] = $akanDatang->partition(fn (Pendaftaran $p): bool => (bool) $p->pembayaranTerakhir()?->perluDibayar());
+
+        $daftar = $belumBayar->map(fn (Pendaftaran $p): array => [
+            'judul' => 'Jangan lupa!',
+            'isi' => [$p->kegiatan->Nama_Kegiatan, $jadwal($p->kegiatan), 'Lunasi pembayaran sebelum kegiatan dimulai.'],
+            'url' => route('volunteer.pembayaran.instruksi', $p->pembayaranTerakhir()->ID_Pembayaran),
+            'tombol' => 'Bayar sekarang',
+        ])->concat($siap->take(1)->map(fn (Pendaftaran $p): array => [
+            'judul' => 'Sampai jumpa di kegiatan!',
+            'isi' => [$p->kegiatan->Nama_Kegiatan, $jadwal($p->kegiatan), $p->kegiatan->Lokasi ?: 'Lokasi menyusul'],
+            'url' => route('volunteer.kegiatan.detail', $p->ID_Kegiatan),
+            'tombol' => 'Lihat detail',
+        ]));
+
+        if (! $volunteer->Umur || ! $volunteer->Jenis_Kelamin || ! $volunteer->Alamat_Domisili) {
+            $daftar->push([
+                'judul' => 'Lengkapi profilmu',
+                'isi' => ['Data dirimu belum lengkap.', 'Isi umur, jenis kelamin, dan alamat domisili supaya pendaftaran lebih cepat.'],
+                'url' => route('volunteer.profil'),
+                'tombol' => 'Buka profil',
+            ]);
+        }
+
+        $baru = $kegiatanTersedia->filter(fn (Kegiatan $k): bool => $k->pendaftaran_count < $k->Kuota)->sortByDesc('ID_Kegiatan')->first();
+        if ($baru) {
+            $daftar->push([
+                'judul' => 'Yuk, ikut kegiatan ini!',
+                'isi' => [$baru->Nama_Kegiatan, $jadwal($baru), 'Masih ada '.($baru->Kuota - $baru->pendaftaran_count).' tempat.'],
+                'url' => route('volunteer.kegiatan.detail', $baru->ID_Kegiatan),
+                'tombol' => 'Lihat detail',
+            ]);
+        }
+
+        return $daftar->take(5)->values();
     }
 
     public function kegiatan(Request $request)
@@ -89,6 +111,7 @@ class VolunteerController extends Controller
         $selectedCategory = $filters['kategori'] ?? 'all';
 
         $kegiatanQuery = Kegiatan::withCount('pendaftaran')
+            ->whereDoesntHave('pendaftaran', fn ($query) => $query->where('ID_Volunteer', $volunteerId))
             ->whereDate('Tanggal_Kegiatan', '>=', now()->toDateString());
 
         if ($search !== '') {
@@ -101,7 +124,8 @@ class VolunteerController extends Controller
 
         $kegiatanTersedia = $kegiatanQuery
             ->orderBy('Tanggal_Kegiatan')
-            ->get();
+            ->paginate(9)
+            ->withQueryString();
 
         $kategoriList = Kegiatan::query()
             ->whereDate('Tanggal_Kegiatan', '>=', now()->toDateString())
@@ -111,7 +135,7 @@ class VolunteerController extends Controller
             ->orderBy('Kategori')
             ->pluck('Kategori');
 
-        $pendaftaranList = Pendaftaran::with('kegiatan')
+        $pendaftaranList = Pendaftaran::with(['kegiatan', 'pembayaran'])
             ->where('ID_Volunteer', $volunteerId)
             ->whereHas('kegiatan')
             ->orderBy('Tanggal_Pendaftaran', 'desc')
@@ -124,7 +148,6 @@ class VolunteerController extends Controller
             'kategoriList' => $kategoriList,
             'selectedCategory' => $selectedCategory,
             'search' => $search,
-            'registeredKegiatanIds' => $pendaftaranList->pluck('ID_Kegiatan')->all(),
             'pendaftaranList' => $pendaftaranList,
         ]);
     }
@@ -183,24 +206,31 @@ class VolunteerController extends Controller
             return back()->with('error', 'Mohon maaf, kuota kegiatan ini sudah penuh.');
         }
 
+        if ($kegiatan->sudahLewat()) {
+            return back()->with('error', 'Pendaftaran kegiatan ini sudah ditutup.');
+        }
+
         $validated = $request->validate([
-            'nama' => 'required|string|max:100',
-            'no_telpon' => 'required|string|max:20',
-            'alamat' => 'required|string|max:255',
+            ...$this->aturanDataDiri('alamat'),
             'motivasi' => 'required|string',
             'pengalaman' => 'nullable|string',
         ]);
 
         $volunteer = Volunteer::findOrFail($volunteerId);
-        $volunteer->update([
-            'Nama' => $validated['nama'],
-            'No_Telpon' => $validated['no_telpon'],
-        ]);
+        $volunteer->update($this->dataDiri($validated, 'alamat'));
         session(['auth_name' => $volunteer->Nama]);
 
         $nominal = (float) ($kegiatan->Biaya ?? 0);
 
         $pembayaran = DB::transaction(function () use ($volunteerId, $idKegiatan, $validated, $nominal) {
+            // Kunci baris kegiatan agar pendaftaran bersamaan tidak melewati kuota atau tercatat ganda.
+            $terkunci = Kegiatan::lockForUpdate()->withCount('pendaftaran')->findOrFail($idKegiatan);
+            $sudahDaftar = Pendaftaran::where('ID_Volunteer', $volunteerId)->where('ID_Kegiatan', $idKegiatan)->exists();
+
+            if ($sudahDaftar || $terkunci->pendaftaran_count >= $terkunci->Kuota) {
+                return null;
+            }
+
             $pendaftaran = Pendaftaran::create([
                 'ID_Volunteer' => $volunteerId,
                 'ID_Kegiatan' => $idKegiatan,
@@ -220,6 +250,11 @@ class VolunteerController extends Controller
                 'Waktu_Bayar' => $isGratis ? now() : null,
             ]);
         });
+
+        if (! $pembayaran) {
+            return redirect()->route('volunteer.kegiatan.detail', $idKegiatan)
+                ->with('error', 'Kamu sudah terdaftar di kegiatan ini atau kuotanya sudah penuh.');
+        }
 
         if ($pembayaran->Status === 'Lunas') {
             app(MidtransService::class)->sendInvoiceEmail($pembayaran);
@@ -346,7 +381,7 @@ class VolunteerController extends Controller
 
         if (empty($pembayaran->Order_ID)) {
             return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
-                ->with('info', 'Klik tombol Bayar Sekarang untuk membuka jendela pembayaran Midtrans.');
+                ->with('info', 'Klik tombol Pilih metode pembayaran untuk membuka jendela pembayaran Midtrans.');
         }
 
         try {
@@ -360,12 +395,12 @@ class VolunteerController extends Controller
 
             if (($payload['transaction_status'] ?? '') === 'not_selected') {
                 return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
-                    ->with('info', 'Kamu belum memilih metode pembayaran di Midtrans Snap. Silakan klik "Bayar Sekarang dengan Midtrans".');
+                    ->with('info', 'Kamu belum memilih metode pembayaran di Midtrans Snap. Silakan klik "Pilih metode pembayaran".');
             }
 
             if (in_array($pembayaran->Status, ['Gagal', 'Kadaluarsa'], true)) {
                 return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
-                    ->with('error', 'Transaksi sebelumnya berstatus '.$pembayaran->Status.'. Klik "Buat Ulang Sesi Pembayaran" untuk membayar ulang.');
+                    ->with('error', 'Transaksi sebelumnya berstatus '.$pembayaran->Status.'. Klik "Ganti metode pembayaran" untuk membayar ulang.');
             }
 
             return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
@@ -391,7 +426,7 @@ class VolunteerController extends Controller
             $midtransService->createSnapTransaction($pembayaran, true);
 
             return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
-                ->with('success', 'Sesi pembayaran Midtrans baru berhasil dibuat. Silakan klik Bayar Sekarang.');
+                ->with('success', 'Tagihan siap dibayar dengan metode lain. Silakan klik Pilih metode pembayaran.');
         } catch (Throwable $exception) {
             return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
                 ->with('error', $exception->getMessage());
@@ -428,21 +463,19 @@ class VolunteerController extends Controller
         ]);
     }
 
-    // ROUTE MENU "PEMBAYARAN" DI SIDEBAR
-    public function halamanPembayaran()
+    // HALAMAN PEMBAYARAN: DAFTAR TAGIHAN YANG BELUM LUNAS
+    public function halamanPembayaran(): View
     {
-        $volunteerId = session('auth_id');
-        $pembayaranTerbaru = Pembayaran::whereHas('pendaftaran', function ($q) use ($volunteerId) {
-            $q->where('ID_Volunteer', $volunteerId);
-        })
-            ->orderBy('ID_Pembayaran', 'desc')
-            ->first();
+        $pembayaranList = Pembayaran::with('pendaftaran.kegiatan')
+            ->whereHas('pendaftaran', fn ($query) => $query->where('ID_Volunteer', session('auth_id')))
+            ->orderByDesc('ID_Pembayaran')
+            ->get();
 
-        if ($pembayaranTerbaru) {
-            return redirect()->route('volunteer.pembayaran.instruksi', $pembayaranTerbaru->ID_Pembayaran);
-        }
-
-        return redirect()->route('volunteer.dashboard')->with('info', 'Belum ada tagihan pembayaran aktif.');
+        return view('volunteer.pembayaran', [
+            'tagihanList' => $pembayaranList->filter->perluDibayar()->values(),
+            'jumlahLunas' => $pembayaranList->where('Status', 'Lunas')->count(),
+            'nama' => session('auth_name'),
+        ]);
     }
 
     // ROUTE MENU "RIWAYAT PENDAFTARAN" (HALAMAN KHUSUS DENGAN FILTER KEGIATAN & STATUS PEMBAYARAN)
@@ -516,21 +549,6 @@ class VolunteerController extends Controller
         return redirect()->route('volunteer.riwayat.pendaftaran');
     }
 
-    public function konfirmasiPembayaran(Request $request, int $idPembayaran)
-    {
-        $volunteerId = session('auth_id');
-        $pembayaran = Pembayaran::whereHas('pendaftaran', function ($q) use ($volunteerId) {
-            $q->where('ID_Volunteer', $volunteerId);
-        })->findOrFail($idPembayaran);
-
-        $pembayaran->update([
-            'Metode_Pembayaran' => $request->metode ?? 'QRIS',
-            'Status' => 'Menunggu Verifikasi',
-        ]);
-
-        return back()->with('success', 'Konfirmasi pembayaran berhasil dikirim! Menunggu verifikasi pengurus.');
-    }
-
     public function profil(): View
     {
         $volunteer = Volunteer::findOrFail(session('auth_id'));
@@ -547,14 +565,12 @@ class VolunteerController extends Controller
         $volunteer = Volunteer::findOrFail($volunteerId);
 
         $validated = $request->validate([
-            'nama' => 'required|string|max:100',
-            'no_telpon' => 'required|string|max:20',
+            ...$this->aturanDataDiri('alamat_domisili'),
             'foto_profil' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ]);
 
         $fotoLama = $volunteer->Foto_Profil;
-        $volunteer->Nama = $validated['nama'];
-        $volunteer->No_Telpon = $validated['no_telpon'];
+        $volunteer->fill($this->dataDiri($validated, 'alamat_domisili'));
 
         if ($request->hasFile('foto_profil')) {
             $volunteer->Foto_Profil = $request->file('foto_profil')->store('profil/volunteer', 'public');
@@ -569,5 +585,33 @@ class VolunteerController extends Controller
         session(['auth_name' => $volunteer->Nama]);
 
         return back()->with('success', 'Profil kamu berhasil diperbarui!');
+    }
+
+    /** @return array<string, string> */
+    private function aturanDataDiri(string $kolomAlamat): array
+    {
+        return [
+            'nama' => 'required|string|max:100',
+            'nama_panggilan' => 'required|string|max:50',
+            'umur' => 'required|integer|min:10|max:100',
+            'jenis_kelamin' => 'required|in:Laki-laki,Perempuan',
+            'no_telpon' => 'required|string|max:20',
+            $kolomAlamat => 'required|string|max:255',
+            'instagram' => ['nullable', 'string', 'max:31', 'regex:/^@?[A-Za-z0-9._]+$/'],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function dataDiri(array $data, string $kolomAlamat): array
+    {
+        return [
+            'Nama' => $data['nama'],
+            'Nama_Panggilan' => $data['nama_panggilan'],
+            'Umur' => $data['umur'],
+            'Jenis_Kelamin' => $data['jenis_kelamin'],
+            'No_Telpon' => $data['no_telpon'],
+            'Alamat_Domisili' => $data[$kolomAlamat],
+            'Instagram' => ltrim($data['instagram'] ?? '', '@') ?: null,
+        ];
     }
 }

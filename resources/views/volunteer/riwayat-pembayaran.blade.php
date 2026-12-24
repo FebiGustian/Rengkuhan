@@ -199,7 +199,7 @@ tr:hover td { background: #faf9fe; }
                                 <td><strong>{{ $regNo }}</strong></td>
                                 <td>
                                     <strong>{{ $pendaftaran->kegiatan->Nama_Kegiatan ?? '-' }}</strong><br>
-                                    <small style="color: #7a6e9a;">{{ date('d M Y', strtotime($pendaftaran->kegiatan->Tanggal_Kegiatan ?? now())) }}</small>
+                                    <small style="color: #7a6e9a;">{{ date('d/m/Y', strtotime($pendaftaran->kegiatan->Tanggal_Kegiatan ?? now())) }}</small>
                                 </td>
                                 <td><strong style="color: #17834a;">Rp{{ number_format($bayar->Nominal, 0, ',', '.') }}</strong></td>
                                 <td>{{ $bayar->Metode_Pembayaran ?? 'QRIS' }}</td>

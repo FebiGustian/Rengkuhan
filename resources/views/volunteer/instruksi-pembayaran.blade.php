@@ -234,7 +234,7 @@ body {
 
     <header class="topbar">
         <div class="breadcrumb">
-            <span>Pembayaran / </span> Midtrans Payment Gateway
+            <span>Pembayaran / </span> Detail Tagihan
         </div>
 
         @include('partials.account-header-actions', ['role' => 'volunteer'])
@@ -243,7 +243,7 @@ body {
     <div class="content">
 
         <h1 class="page-title">Pembayaran Pendaftaran</h1>
-        <p class="page-subtitle">Selesaikan pembayaran dengan aman melalui Midtrans Payment Gateway.</p>
+        <p class="page-subtitle">Selesaikan pembayaran dengan aman melalui Midtrans.</p>
 
         @if(session('success'))
             <div class="alert-banner alert-success">✓ {{ session('success') }}</div>
@@ -276,9 +276,9 @@ body {
             <!-- KARTU KIRI: DETAIL & METODE MIDTRANS SNAP -->
             <div class="payment-card">
                 <div class="status-banner {{ $isFailed ? 'status-failed' : 'status-pending' }}">
-                    <span>Status: {{ $pembayaran->Status }} ({{ $pembayaran->Metode_Pembayaran ?? 'Midtrans Snap' }})</span>
+                    <span>Status: {{ $pembayaran->Status }}</span>
                     @if(!$isProduction)
-                        <span style="font-size: 11px; background: rgba(255,255,255,0.7); padding: 3px 8px; border-radius: 8px;">SANDBOX MODE</span>
+                        <span style="font-size: 11px; background: rgba(255,255,255,0.7); padding: 3px 8px; border-radius: 8px;">MODE UJI COBA</span>
                     @endif
                 </div>
 
@@ -289,7 +289,7 @@ body {
                         <strong>{{ $kodeReg }}</strong>
                     </div>
                     <div class="info-row">
-                        <span>Order ID Midtrans</span>
+                        <span>Nomor transaksi</span>
                         <strong>{{ $orderId ?: 'Belum dibuat' }}</strong>
                     </div>
                     <div class="info-row">
@@ -306,7 +306,7 @@ body {
                     </div>
                 </div>
 
-                <h2 class="section-title">Metode Pembayaran Tersedia di Midtrans Snap</h2>
+                <h2 class="section-title">Metode pembayaran yang tersedia</h2>
                 <div class="channel-grid">
                     <div class="channel-item">
                         <strong>QRIS</strong>
@@ -328,10 +328,10 @@ body {
 
                 <h2 class="section-title">Cara Pembayaran</h2>
                 <ol class="instruction-list">
-                    <li>Klik tombol <strong>"Bayar Sekarang dengan Midtrans"</strong> di sebelah kanan untuk membuka popup pembayaran resmi Midtrans.</li>
+                    <li>Klik tombol <strong>"Pilih metode pembayaran"</strong> di sebelah kanan untuk membuka popup pembayaran resmi Midtrans.</li>
                     <li>Pilih metode pembayaran yang kamu inginkan (QRIS, Virtual Account, GoPay, dll).</li>
                     <li>Selesaikan pembayaran sesuai instruksi yang tampil di popup Midtrans.</li>
-                    <li>Jika menggunakan Virtual Account / QRIS di <em>Sandbox</em>, salin nomor VA atau QR pada popup lalu selesaikan di Simulator Midtrans, kemudian klik <strong>"Cek Status Pembayaran"</strong>.</li>
+                    <li>Jika menggunakan Virtual Account / QRIS di <em>Sandbox</em>, salin nomor VA atau QR pada popup lalu selesaikan di Simulator Midtrans, kemudian klik <strong>"Cek status pembayaran"</strong>.</li>
                 </ol>
             </div>
 
@@ -340,7 +340,7 @@ body {
                 <h3>{{ $pendaftaran->kegiatan->Nama_Kegiatan }}</h3>
                 <div class="summary-user-meta">{{ $nama }} • {{ $kodeReg }}</div>
                 <div class="summary-date-meta">
-                    📅 {{ \Carbon\Carbon::parse($pendaftaran->kegiatan->Tanggal_Kegiatan)->translatedFormat('d F Y') }} • {{ $pendaftaran->kegiatan->Lokasi ?? 'Semarang' }}
+                    📅 {{ \Carbon\Carbon::parse($pendaftaran->kegiatan->Tanggal_Kegiatan)->format('d/m/Y') }} • {{ $pendaftaran->kegiatan->Lokasi ?? 'Semarang' }}
                 </div>
 
                 <div class="total-pay-box">
@@ -355,21 +355,22 @@ body {
                     {{ empty($snapToken) || $isFailed ? 'disabled' : '' }}
                     onclick="openMidtransSnap()"
                 >
-                    💳 Bayar Sekarang dengan Midtrans
+                    Pilih metode pembayaran
                 </button>
 
                 <form method="POST" action="{{ route('volunteer.pembayaran.cek-status', $pembayaran->ID_Pembayaran) }}">
                     @csrf
                     <button type="submit" class="btn-cek-status">
-                        🔄 Cek Status Pembayaran
+                        Cek status pembayaran
                     </button>
                 </form>
 
                 <form method="POST" action="{{ route('volunteer.pembayaran.regenerasi-snap', $pembayaran->ID_Pembayaran) }}">
                     @csrf
                     <button type="submit" class="btn-reset-snap">
-                        🔁 Buat Ulang Sesi / Ganti Metode
+                        Ganti metode pembayaran
                     </button>
+                    <p style="margin:0 0 12px;font-size:12px;line-height:1.5;color:#7a6d99">Pakai tombol ini jika kode pembayaran kedaluwarsa atau kamu ingin mengganti metode, misalnya dari transfer bank ke QRIS. Kode lama jangan dibayar lagi.</p>
                 </form>
 
                 <a href="{{ route('volunteer.kegiatan.detail', $pendaftaran->ID_Kegiatan) }}" class="btn-kembali-secondary">
@@ -378,10 +379,10 @@ body {
 
                 @if(!$isProduction)
                     <div class="sandbox-banner">
-                        🧪 <strong>Testing Midtrans Sandbox:</strong><br>
+                        <strong>Mode uji coba Midtrans:</strong><br>
                         Setelah pilih VA / QRIS di popup Midtrans, kamu bisa langsung melunaskannya lewat
-                        <a href="https://simulator.sandbox.midtrans.com/" target="_blank" rel="noopener">Midtrans Payment Simulator</a>,
-                        lalu klik <strong>"Cek Status Pembayaran"</strong> di atas.
+                        <a href="https://simulator.sandbox.midtrans.com/" target="_blank" rel="noopener">Simulator Pembayaran Midtrans</a>,
+                        lalu klik <strong>"Cek status pembayaran"</strong> di atas.
                     </div>
                 @endif
             </div>
@@ -431,7 +432,7 @@ async function syncPaymentWithBackend(statusHint) {
 
         showSnapFeedback(data.message || 'Status pembayaran saat ini: ' + (data.status || 'Menunggu'), 'info');
     } catch (err) {
-        showSnapFeedback('Tidak dapat menyinkronkan otomatis. Silakan klik tombol "Cek Status Pembayaran".', 'error');
+        showSnapFeedback('Tidak dapat menyinkronkan otomatis. Silakan klik tombol "Cek status pembayaran".', 'error');
     }
 }
 
@@ -452,7 +453,7 @@ function openMidtransSnap() {
             syncPaymentWithBackend('error');
         },
         onClose: function () {
-            showSnapFeedback('Jendela pembayaran ditutup. Jika belum selesai, klik "Bayar Sekarang dengan Midtrans" atau "Cek Status Pembayaran".', 'info');
+            showSnapFeedback('Jendela pembayaran ditutup. Jika belum selesai, klik "Pilih metode pembayaran" atau "Cek status pembayaran".', 'info');
         }
     });
 }

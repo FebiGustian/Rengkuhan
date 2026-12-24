@@ -33,7 +33,7 @@
                 <tr>
                     <td style="padding:10px 0; border-bottom:1px solid #eee8fa; color:#6a5c8e;">Tanggal Kegiatan</td>
                     <td style="padding:10px 0; border-bottom:1px solid #eee8fa; text-align:right;">
-                        {{ $kegiatan?->Tanggal_Kegiatan ? \Carbon\Carbon::parse($kegiatan->Tanggal_Kegiatan)->translatedFormat('d F Y') : '-' }}
+                        {{ $kegiatan?->Tanggal_Kegiatan ? \Carbon\Carbon::parse($kegiatan->Tanggal_Kegiatan)->format('d/m/Y') : '-' }}
                     </td>
                 </tr>
                 <tr>

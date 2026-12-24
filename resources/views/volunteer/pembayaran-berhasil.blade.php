@@ -202,8 +202,8 @@ body {
         @php
             $regNo = $pembayaran->Order_ID ?: ('RR-TXN-' . date('Ymd', strtotime($pendaftaran->Tanggal_Pendaftaran)) . '-' . str_pad($pendaftaran->ID_Pendaftaran, 3, '0', STR_PAD_LEFT));
             $waktuBayar = $pembayaran->Waktu_Bayar
-                ? \Carbon\Carbon::parse($pembayaran->Waktu_Bayar)->translatedFormat('d F Y, H.i \W\I\B')
-                : now()->translatedFormat('d F Y, H.i \W\I\B');
+                ? \Carbon\Carbon::parse($pembayaran->Waktu_Bayar)->format('d/m/Y H.i \W\I\B')
+                : now()->format('d/m/Y H.i \W\I\B');
         @endphp
 
         <!-- KARTU SUKSES FIGMA -->

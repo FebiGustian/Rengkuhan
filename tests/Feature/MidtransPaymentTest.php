@@ -131,6 +131,9 @@ class MidtransPaymentTest extends TestCase
         $response = $this->withSession($this->volunteerSession($volunteer))
             ->post(route('volunteer.kegiatan.daftar.submit', $kegiatan->ID_Kegiatan), [
                 'nama' => 'Siti Aminah',
+                'nama_panggilan' => 'Sapa',
+                'umur' => 21,
+                'jenis_kelamin' => 'Perempuan',
                 'no_telpon' => '081222222222',
                 'alamat' => 'Semarang Barat',
                 'motivasi' => 'Peduli lingkungan pesisir.',
@@ -184,6 +187,9 @@ class MidtransPaymentTest extends TestCase
         $response = $this->withSession($this->volunteerSession($volunteer))
             ->post(route('volunteer.kegiatan.daftar.submit', $kegiatan->ID_Kegiatan), [
                 'nama' => 'Andi Wijaya',
+                'nama_panggilan' => 'Sapa',
+                'umur' => 21,
+                'jenis_kelamin' => 'Perempuan',
                 'no_telpon' => '081333333333',
                 'alamat' => 'Semarang Utara',
                 'motivasi' => 'Ingin berkontribusi.',

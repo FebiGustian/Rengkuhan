@@ -457,6 +457,13 @@ tr:hover td {
 }
 </style>
     @include('partials.mandala-sidebar-consistency')
+<style>
+.coming-thumb { background:linear-gradient(135deg, #d8eafa, #e0d6f7) !important; }
+.hero-banner { min-height:150px; background:#a9d2fb url('{{ asset('images/masuk/banner-kegiatan.webp') }}') right center/cover !important; }
+.hero-banner h1 { color:#5c4b99 !important; } .hero-banner p { max-width:430px !important; color:#3f3570 !important; font-weight:700; }
+.stat-num { color:#5c4b99 !important; font-family:Poppins, sans-serif; }
+@media (max-width:700px) { .hero-banner p { max-width:62% !important; } }
+</style>
 </head>
 
 <body>
@@ -504,7 +511,7 @@ tr:hover td {
 
         <!-- HERO BANNER MANDALA FIGMA -->
         <div class="hero-banner">
-            <h1>Halo, {{ $nama }}! 👋</h1>
+            <h1>Halo, {{ $nama }}!</h1>
             <p>Selamat datang kembali. Kelola kegiatan, dukung volunteer, dan pantau kontribusi kebaikan dalam satu tempat.</p>
         </div>
 
@@ -663,17 +670,12 @@ tr:hover td {
                     @if($kegiatanAkanDatang)
                         <div class="coming-kegiatan-box">
                             <div class="coming-thumb">
-                                @php
-                                    $img = $kegiatanAkanDatang->Foto_Kegiatan 
-                                        ? asset('storage/' . $kegiatanAkanDatang->Foto_Kegiatan)
-                                        : 'https://images.unsplash.com/photo-1542810634-71277d95dcbb?q=80&w=400&auto=format&fit=crop';
-                                @endphp
-                                <img src="{{ $img }}" alt="{{ $kegiatanAkanDatang->Nama_Kegiatan }}">
+                                @if ($kegiatanAkanDatang->fotoUrl())<img src="{{ $kegiatanAkanDatang->fotoUrl() }}" alt="{{ $kegiatanAkanDatang->Nama_Kegiatan }}">@endif
                             </div>
 
                             <div class="coming-info">
                                 <strong>{{ $kegiatanAkanDatang->Nama_Kegiatan }}</strong>
-                                <small>📅 {{ \Carbon\Carbon::parse($kegiatanAkanDatang->Tanggal_Kegiatan)->translatedFormat('d F Y') }}</small>
+                                <small>📅 {{ \Carbon\Carbon::parse($kegiatanAkanDatang->Tanggal_Kegiatan)->format('d/m/Y') }}</small>
                                 <small>📍 {{ $kegiatanAkanDatang->Lokasi ?? 'Semarang' }}</small>
                             </div>
                         </div>
@@ -695,7 +697,7 @@ tr:hover td {
                 <div class="info-penting-box">
                     <h4>Informasi penting</h4>
                     <p>
-                        {{ $pembayaranMenungguCount }} pembayaran masih menunggu verifikasi. Pantau rekap pembayaran sebelum kegiatan dimulai.<br><br>
+                        {{ $pembayaranMenungguCount }} pembayaran belum lunas. Pantau rekap pembayaran sebelum kegiatan dimulai.<br><br>
                         Gunakan fitur rekomendasi RAB dengan AI sebelum menyusun anggaran final kegiatan.
                     </p>
                 </div>

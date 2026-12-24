@@ -23,6 +23,11 @@ class Volunteer extends Model
         'No_Telpon',
         'Email',
         'Foto_Profil',
+        'Nama_Panggilan',
+        'Umur',
+        'Jenis_Kelamin',
+        'Alamat_Domisili',
+        'Instagram',
     ];
 
     protected $hidden = [
