@@ -6,6 +6,7 @@ use App\Models\Coa;
 use App\Models\Kegiatan;
 use App\Models\KlasifikasiAkun;
 use App\Models\Mandala;
+use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use App\Models\Rab;
 use App\Models\TransaksiLain;
@@ -222,5 +223,18 @@ class RevisiAksiaraTest extends TestCase
         $this->sebagaiMandala()->get(route('pengurus.kegiatan.index', ['kategori' => 'Uji', 'page' => 2]))
             ->assertSee('Menampilkan 6 sampai 7 dari 7 data')->assertSee('kategori=Uji&amp;page=1', false)
             ->assertSee('<strong>Kegiatan uji 1</strong>', false)->assertDontSee('<strong>Kegiatan uji 7</strong>', false);
+    }
+
+    public function test_dashboard_volunteer_menampilkan_ringkasan_dan_pengumuman(): void
+    {
+        $bayar = Pembayaran::where('Status', '!=', 'Lunas')->firstOrFail();
+        $pemilik = $bayar->pendaftaran->volunteer;
+
+        $this->sebagaiVolunteer($pemilik)->get(route('volunteer.dashboard'))->assertOk()
+            ->assertSee('Jangan lupa!')->assertSee(route('volunteer.pembayaran.instruksi', $bayar->ID_Pembayaran))
+            ->assertSee('0 lunas · 1 belum bayar')->assertSee('Belum Bayar');
+
+        $baru = Volunteer::create(['Nama' => 'Tanpa Kegiatan', 'Email' => 'baru@example.com', 'Password' => 'x']);
+        $this->sebagaiVolunteer($baru)->get(route('volunteer.dashboard'))->assertOk()->assertSee('Belum daftar')->assertSee('Lengkapi profilmu');
     }
 }
