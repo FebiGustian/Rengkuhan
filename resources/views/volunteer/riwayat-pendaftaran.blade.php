@@ -263,13 +263,13 @@ body {
                         </div>
                         <div>
                             <div style="font-size: 11px; font-weight: 700; color: #867ab9; text-transform: uppercase; margin-bottom: 4px;">
-                                {{ $keg->Kategori ?? 'Pendidikan' }} · Terdaftar: {{ date('d M Y', strtotime($p->Tanggal_Pendaftaran)) }}
+                                {{ $keg->Kategori ?? 'Pendidikan' }} · Terdaftar: {{ date('d/m/Y', strtotime($p->Tanggal_Pendaftaran)) }}
                             </div>
                             <h3 style="margin: 0 0 6px; font-size: 16px; font-weight: 800; color: #3b2a68;">
                                 {{ $keg->Nama_Kegiatan }}
                             </h3>
                             <div style="font-size: 12.5px; color: #6a5c8e;">
-                                📍 {{ $keg->Lokasi ?? 'Semarang' }} · 📅 {{ date('d M Y', strtotime($keg->Tanggal_Kegiatan)) }}
+                                📍 {{ $keg->Lokasi ?? 'Semarang' }} · 📅 {{ date('d/m/Y', strtotime($keg->Tanggal_Kegiatan)) }}
                             </div>
                         </div>
                     </div>

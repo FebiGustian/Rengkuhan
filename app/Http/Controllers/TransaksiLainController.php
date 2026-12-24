@@ -28,51 +28,44 @@ class TransaksiLainController extends Controller
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
             'search' => ['nullable', 'string', 'max:100'],
             'tipe' => ['nullable', Rule::in(['pemasukan', 'pengeluaran'])],
+            'status' => ['nullable', Rule::in([TransaksiLain::STATUS_DRAF, TransaksiLain::STATUS_TERUNGGAH])],
         ]);
 
-        $transaksiQuery = TransaksiLain::query()
-            ->with(['coa', 'items'])
-            ->where('ID_Mandala', session('auth_id'));
-
-        if (! empty($filters['tanggal_mulai'])) {
-            $transaksiQuery->whereDate('Tanggal', '>=', $filters['tanggal_mulai']);
-        }
-
-        if (! empty($filters['tanggal_selesai'])) {
-            $transaksiQuery->whereDate('Tanggal', '<=', $filters['tanggal_selesai']);
-        }
-
-        if (! empty($filters['tipe'])) {
-            $transaksiQuery->where('Tipe', $filters['tipe']);
-        }
-
-        if (! empty($filters['search'])) {
-            $keyword = $filters['search'];
-
-            $transaksiQuery->where(function (Builder $query) use ($keyword): void {
-                $query->where('Tipe', 'like', "%{$keyword}%")
-                    ->orWhere('Jenis', 'like', "%{$keyword}%")
-                    ->orWhere('Deskripsi', 'like', "%{$keyword}%")
-                    ->orWhereHas('coa', function (Builder $coaQuery) use ($keyword): void {
-                        $coaQuery->where('Nama_Akun', 'like', "%{$keyword}%")
-                            ->orWhere('Jenis_Akun', 'like', "%{$keyword}%");
-
-                        if (ctype_digit($keyword)) {
-                            $coaQuery->orWhere('ID_Akun', (int) $keyword);
-                        }
-                    });
-            });
-        }
-
-        $transaksiList = $transaksiQuery
+        $transaksiList = TransaksiLain::query()
+            ->where('ID_Mandala', session('auth_id'))
+            ->when($filters['tanggal_mulai'] ?? null, fn (Builder $query, $tanggal) => $query->whereDate('Tanggal', '>=', $tanggal))
+            ->when($filters['tanggal_selesai'] ?? null, fn (Builder $query, $tanggal) => $query->whereDate('Tanggal', '<=', $tanggal))
+            ->when($filters['tipe'] ?? null, fn (Builder $query, $tipe) => $query->where('Tipe', $tipe))
+            ->when($filters['status'] ?? null, fn (Builder $query, $status) => $query->where('Status', $status))
+            ->when($filters['search'] ?? null, function (Builder $query, string $kata): void {
+                $cariAkun = fn (Builder $akun) => $akun->where('Nama_Akun', 'like', "%{$kata}%")->orWhere('No_Akun', 'like', "{$kata}%");
+                $query->where(fn (Builder $grup) => $grup
+                    ->where('Jenis', 'like', "%{$kata}%")
+                    ->orWhere('Deskripsi', 'like', "%{$kata}%")
+                    ->orWhereHas('akunDebit', $cariAkun)
+                    ->orWhereHas('akunKredit', $cariAkun));
+            })
             ->orderByDesc('Tanggal')
             ->orderByDesc('ID_Transaksi_Lain')
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
+
+        $jumlahStatus = TransaksiLain::where('ID_Mandala', session('auth_id'))
+            ->selectRaw('Status, count(*) as jumlah')->groupBy('Status')->pluck('jumlah', 'Status');
 
         return view('pengurus.transaksi-lain-index', [
             'transaksiList' => $transaksiList,
+            'jumlahDraf' => $jumlahStatus[TransaksiLain::STATUS_DRAF] ?? 0,
+            'jumlahTerunggah' => $jumlahStatus[TransaksiLain::STATUS_TERUNGGAH] ?? 0,
             'filters' => $filters,
+            'nama' => session('auth_name'),
+        ]);
+    }
+
+    public function show(int $id): View
+    {
+        return view('pengurus.transaksi-lain-detail', [
+            'transaksi' => $this->milikSaya($id)->load(['akunDebit', 'akunKredit', 'items', 'mandala']),
             'nama' => session('auth_name'),
         ]);
     }
@@ -81,30 +74,97 @@ class TransaksiLainController extends Controller
     {
         abort_unless(in_array($tipe, ['pemasukan', 'pengeluaran'], true), 404);
 
-        $posisi = $tipe === 'pemasukan' ? 'Debit' : 'Kredit';
+        return $this->formulir($tipe, null);
+    }
 
-        return view('pengurus.transaksi-lain-create', [
-            'tipe' => $tipe,
-            'posisi' => $posisi,
-            'jenisList' => $this->jenisList($tipe),
-            'oldItems' => old('items', [['nama' => '', 'harga' => '', 'qty' => '']]),
-            'coaList' => Coa::query()->where('Posisi', $posisi)->orderBy('ID_Akun')->get(),
-            'nama' => session('auth_name'),
+    public function edit(int $id): View|RedirectResponse
+    {
+        $transaksi = $this->milikSaya($id);
+
+        if (! $transaksi->isDraf()) {
+            return $this->tolakUbah($transaksi);
+        }
+
+        return $this->formulir($transaksi->Tipe, $transaksi->load('items'));
+    }
+
+    public function store(Request $request, string $tipe): RedirectResponse
+    {
+        abort_unless(in_array($tipe, ['pemasukan', 'pengeluaran'], true), 404);
+
+        return $this->simpan($request, $tipe, new TransaksiLain(['ID_Mandala' => session('auth_id'), 'Tipe' => $tipe]));
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $transaksi = $this->milikSaya($id);
+
+        return $transaksi->isDraf() ? $this->simpan($request, $transaksi->Tipe, $transaksi) : $this->tolakUbah($transaksi);
+    }
+
+    public function unggah(int $id): RedirectResponse
+    {
+        $transaksi = $this->milikSaya($id);
+
+        if (! $transaksi->isDraf()) {
+            return $this->tolakUbah($transaksi);
+        }
+
+        if (! $transaksi->siapDiunggah()) {
+            return redirect()->route('pengurus.transaksi-lain.edit', $id)
+                ->with('error', 'Transaksi belum lengkap. Isi nominal, akun debet, akun kredit, dan nota sebelum mengunggah.');
+        }
+
+        $transaksi->update(['Status' => TransaksiLain::STATUS_TERUNGGAH]);
+
+        return redirect()->route('pengurus.transaksi-lain.show', $id)->with('success', 'Transaksi terunggah dan sudah masuk Jurnal Umum.');
+    }
+
+    /** Transaksi terunggah tidak diubah. Koreksinya berupa draf baru dengan akun debet dan kredit dibalik. */
+    public function koreksi(int $id): RedirectResponse
+    {
+        $asal = $this->milikSaya($id);
+        abort_if($asal->isDraf(), 404);
+
+        $koreksi = TransaksiLain::create([
+            'ID_Mandala' => $asal->ID_Mandala,
+            'Tanggal' => today(),
+            'Tipe' => $asal->Tipe === 'pemasukan' ? 'pengeluaran' : 'pemasukan',
+            'Jenis' => 'Koreksi',
+            'Nominal' => $asal->Nominal,
+            'Deskripsi' => mb_substr('Koreksi transaksi '.$asal->Jenis.' tanggal '.$asal->Tanggal->format('d/m/Y').' (JU-T'.str_pad((string) $id, 4, '0', STR_PAD_LEFT).')', 0, 1000),
+            'ID_Akun_Debit' => $asal->ID_Akun_Kredit,
+            'ID_Akun_Kredit' => $asal->ID_Akun_Debit,
+            'Status' => TransaksiLain::STATUS_DRAF,
         ]);
+
+        return redirect()->route('pengurus.transaksi-lain.edit', $koreksi->ID_Transaksi_Lain)
+            ->with('success', 'Draf koreksi dibuat dengan akun debet dan kredit yang dibalik. Lampirkan bukti, lalu unggah.');
+    }
+
+    public function destroy(int $id): RedirectResponse
+    {
+        $transaksi = $this->milikSaya($id);
+
+        if (! $transaksi->isDraf()) {
+            return $this->tolakUbah($transaksi);
+        }
+
+        $transaksi->delete();
+
+        if ($transaksi->Bukti_Nota) {
+            Storage::disk('public')->delete($transaksi->Bukti_Nota);
+        }
+
+        return redirect()->route('pengurus.transaksi-lain.index')->with('success', 'Draf transaksi berhasil dihapus.');
     }
 
     public function storeJenis(Request $request, string $tipe): JsonResponse
     {
         abort_unless(in_array($tipe, ['pemasukan', 'pengeluaran'], true), 404);
 
-        $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:50'],
-        ]);
+        $validated = $request->validate(['nama' => ['required', 'string', 'max:50']]);
         $nama = trim($validated['nama']);
-
-        if ($nama === '') {
-            return response()->json(['message' => 'Nama jenis wajib diisi.'], 422);
-        }
 
         $jenisTerdaftar = collect($this->jenisList($tipe))->first(
             fn (string $jenis): bool => mb_strtolower($jenis) === mb_strtolower($nama)
@@ -114,88 +174,113 @@ class TransaksiLainController extends Controller
             return response()->json(['nama' => $jenisTerdaftar, 'sudah_ada' => true]);
         }
 
-        $jenis = JenisTransaksiLain::create([
-            'ID_Mandala' => session('auth_id'),
-            'Tipe' => $tipe,
-            'Nama' => $nama,
-        ]);
+        $jenis = JenisTransaksiLain::create(['ID_Mandala' => session('auth_id'), 'Tipe' => $tipe, 'Nama' => $nama]);
 
         return response()->json(['nama' => $jenis->Nama, 'sudah_ada' => false], 201);
     }
 
-    public function store(Request $request, string $tipe): RedirectResponse
+    private function milikSaya(int $id): TransaksiLain
     {
-        abort_unless(in_array($tipe, ['pemasukan', 'pengeluaran'], true), 404);
+        return TransaksiLain::where('ID_Mandala', session('auth_id'))->findOrFail($id);
+    }
 
-        $posisi = $tipe === 'pemasukan' ? 'Debit' : 'Kredit';
-        $jenisList = $this->jenisList($tipe);
+    private function tolakUbah(TransaksiLain $transaksi): RedirectResponse
+    {
+        return redirect()->route('pengurus.transaksi-lain.show', $transaksi->ID_Transaksi_Lain)
+            ->with('error', 'Transaksi yang sudah terunggah tidak dapat diubah atau dihapus. Gunakan tombol Buat Koreksi.');
+    }
+
+    private function formulir(string $tipe, ?TransaksiLain $transaksi): View
+    {
+        return view('pengurus.transaksi-lain-create', [
+            'tipe' => $tipe,
+            'transaksi' => $transaksi,
+            'jenisList' => array_values(array_unique([...$this->jenisList($tipe), ...array_filter([$transaksi?->Jenis])])),
+            'itemAwal' => old('items', $transaksi?->daftarBarang()->all() ?: [['nama' => '', 'harga' => '', 'qty' => '']]),
+            'coaList' => Coa::urutAkun()->get(),
+            'nama' => session('auth_name'),
+        ]);
+    }
+
+    private function simpan(Request $request, string $tipe, TransaksiLain $transaksi): RedirectResponse
+    {
+        $unggah = $request->input('aksi') === 'unggah';
+        $wajib = $unggah ? 'required' : 'nullable';
         $isAcara = $tipe === 'pengeluaran' && mb_strtolower((string) $request->input('jenis')) === 'acara';
+        $wajibBarang = $unggah && $isAcara ? 'required' : 'nullable';
+        $jenisList = [...$this->jenisList($tipe), ...array_filter([$transaksi->Jenis])];
 
-        $validated = $request->validate([
+        $data = $request->validate([
             'tanggal' => ['required', 'date'],
             'jenis' => ['required', Rule::in($jenisList)],
-            'nominal' => ['nullable', Rule::requiredIf(! $isAcara), 'numeric', 'min:0.01', 'max:9999999999999.99'],
+            'nominal' => [$isAcara ? 'nullable' : $wajib, 'numeric', 'min:0.01', 'max:9999999999999.99'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
-            'items' => [$isAcara ? 'required' : 'nullable', 'array', 'min:1', 'max:50'],
-            'items.*.nama' => [Rule::requiredIf($isAcara), 'string', 'max:150'],
-            'items.*.harga' => [Rule::requiredIf($isAcara), 'numeric', 'min:0.01', 'max:9999999999999.99'],
-            'items.*.qty' => [Rule::requiredIf($isAcara), 'integer', 'min:1', 'max:1000000'],
-            'id_akun' => ['required', 'integer', Rule::exists('coa', 'ID_Akun')->where('Posisi', $posisi)],
-            'bukti_nota' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'items' => [$wajibBarang, 'array', 'max:50'],
+            'items.*.nama' => [$wajibBarang, 'string', 'max:150'],
+            'items.*.harga' => [$wajibBarang, 'numeric', 'min:0.01', 'max:9999999999999.99'],
+            'items.*.qty' => [$wajibBarang, 'integer', 'min:1', 'max:1000000'],
+            'id_akun_debit' => [$wajib, 'integer', 'exists:coa,ID_Akun'],
+            'id_akun_kredit' => [$wajib, 'integer', 'exists:coa,ID_Akun', 'different:id_akun_debit'],
+            'bukti_nota' => [$transaksi->Bukti_Nota ? 'nullable' : $wajib, 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ], [
-            'id_akun.exists' => 'Pilih akun COA dengan posisi jurnal yang sesuai jenis transaksi.',
-            'bukti_nota.required' => 'Bukti nota transaksi wajib diunggah.',
-            'bukti_nota.image' => 'Bukti transaksi harus berupa gambar.',
-            'bukti_nota.mimes' => 'Bukti transaksi harus berformat JPG, JPEG, PNG, atau WEBP.',
-            'bukti_nota.max' => 'Ukuran bukti transaksi maksimal 5 MB.',
+            'id_akun_kredit.different' => 'Akun debet dan akun kredit harus berbeda.',
+            'bukti_nota.required' => 'Bukti nota wajib dilampirkan sebelum transaksi diunggah.',
+            'bukti_nota.mimes' => 'Bukti nota harus berformat JPG, JPEG, PNG, WEBP, atau PDF.',
+            'bukti_nota.max' => 'Ukuran bukti nota maksimal 5 MB.',
         ]);
 
-        $jenis = $validated['jenis'];
-        $items = $isAcara ? collect($validated['items'])->map(fn (array $item): array => [
-            'Nama_Barang' => $item['nama'],
-            'Harga_Barang' => $item['harga'],
-            'Qty' => (int) $item['qty'],
-            'Total' => round((float) $item['harga'] * (int) $item['qty'], 2),
-        ])->values()->all() : [];
-        $nominal = $isAcara
-            ? round(array_sum(array_column($items, 'Total')), 2)
-            : (float) $validated['nominal'];
+        // Pada draf, baris barang yang belum lengkap diabaikan.
+        $items = $isAcara ? collect($data['items'] ?? [])
+            ->filter(fn (array $item): bool => filled($item['nama'] ?? null) && filled($item['harga'] ?? null) && filled($item['qty'] ?? null))
+            ->map(fn (array $item): array => [
+                'Nama_Barang' => $item['nama'],
+                'Harga_Barang' => $item['harga'],
+                'Qty' => (int) $item['qty'],
+                'Total' => round((float) $item['harga'] * (int) $item['qty'], 2),
+            ])->values()->all() : [];
+        $nominal = $isAcara ? round(array_sum(array_column($items, 'Total')), 2) : (float) ($data['nominal'] ?? 0);
 
         if ($nominal > 9999999999999.99) {
             return back()->withErrors(['items' => 'Total harga barang melebihi batas nominal transaksi.'])->withInput();
         }
 
-        $path = $request->file('bukti_nota')->store('transaksi-lain', 'public');
+        $notaLama = $transaksi->Bukti_Nota;
+        $notaBaru = $request->hasFile('bukti_nota') ? $request->file('bukti_nota')->store('transaksi-lain', 'public') : null;
 
         try {
-            DB::transaction(function () use ($validated, $tipe, $posisi, $path, $jenis, $isAcara, $nominal, $items): void {
-                $transaksi = TransaksiLain::create([
-                    'ID_Mandala' => session('auth_id'),
-                    'ID_Akun' => $validated['id_akun'],
-                    'Tanggal' => $validated['tanggal'],
-                    'Tipe' => $tipe,
-                    'Jenis' => $jenis,
-                    'Nama_Barang' => $isAcara ? $items[0]['Nama_Barang'] : null,
-                    'Harga_Barang' => $isAcara ? $items[0]['Harga_Barang'] : null,
-                    'Qty' => $isAcara ? $items[0]['Qty'] : null,
-                    'Posisi' => $posisi,
+            DB::transaction(function () use ($transaksi, $data, $items, $nominal, $notaBaru, $notaLama, $unggah): void {
+                $transaksi->fill([
+                    'Tanggal' => $data['tanggal'],
+                    'Jenis' => $data['jenis'],
+                    'Nama_Barang' => null,
+                    'Harga_Barang' => null,
+                    'Qty' => null,
                     'Nominal' => $nominal,
-                    'Deskripsi' => $validated['deskripsi'] ?? null,
-                    'Bukti_Nota' => $path,
-                ]);
+                    'Deskripsi' => $data['deskripsi'] ?? null,
+                    'ID_Akun_Debit' => $data['id_akun_debit'] ?? null,
+                    'ID_Akun_Kredit' => $data['id_akun_kredit'] ?? null,
+                    'Bukti_Nota' => $notaBaru ?? $notaLama,
+                    'Status' => $unggah ? TransaksiLain::STATUS_TERUNGGAH : TransaksiLain::STATUS_DRAF,
+                ])->save();
 
-                if ($isAcara) {
-                    $transaksi->items()->createMany($items);
-                }
+                $transaksi->items()->delete();
+                $transaksi->items()->createMany($items);
             });
         } catch (Throwable $exception) {
-            Storage::disk('public')->delete($path);
+            if ($notaBaru) {
+                Storage::disk('public')->delete($notaBaru);
+            }
 
             throw $exception;
         }
 
-        return redirect()->route('pengurus.transaksi-lain.index')
-            ->with('success', 'Transaksi berhasil disimpan.');
+        if ($notaBaru && $notaLama) {
+            Storage::disk('public')->delete($notaLama);
+        }
+
+        return $unggah
+            ? redirect()->route('pengurus.transaksi-lain.show', $transaksi->ID_Transaksi_Lain)->with('success', 'Transaksi terunggah dan sudah masuk Jurnal Umum.')
+            : redirect()->route('pengurus.transaksi-lain.index', ['status' => TransaksiLain::STATUS_DRAF])->with('success', 'Transaksi disimpan sebagai draf.');
     }
 
     /**

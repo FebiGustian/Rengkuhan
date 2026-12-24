@@ -118,7 +118,17 @@
     color: #fff;
 }
 
+.volunteer-sidebar .sidebar-awan {
+    width: 100%;
+    margin-top: auto;
+    pointer-events: none;
+}
+
 @media (max-width: 860px) {
+    .volunteer-sidebar .sidebar-awan {
+        display: none;
+    }
+
     .volunteer-sidebar {
         position: relative;
         width: 100%;
@@ -156,4 +166,54 @@
         margin-left: 0 !important;
     }
 }
+
+.sidebar .menu-keluar {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-height: 42px;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #55447a;
+    font: 600 13.5px 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sidebar .menu-keluar::before {
+    content: '';
+    position: absolute;
+    top: -11px;
+    right: 6px;
+    left: 6px;
+    border-top: 1px solid rgba(85, 68, 122, .25);
+}
+
+.sidebar .menu-keluar:hover {
+    background: #5d4692;
+    color: #fff;
+}
+
+.sidebar .menu-keluar svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 860px) {
+    .sidebar .menu-keluar {
+        width: auto;
+        margin-top: 0;
+    }
+
+    .sidebar .menu-keluar::before {
+        display: none;
+    }
+}
 </style>
+@include('partials.tema-figma')

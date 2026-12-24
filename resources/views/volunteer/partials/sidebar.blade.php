@@ -53,10 +53,22 @@
                 </a>
             </div>
         </div>
+        <button type="button" class="menu-keluar" data-keluar>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 8V4H4v16h10v-4"></path><path d="M9 12h12M17 8l4 4-4 4"></path></svg>
+            <span>Keluar</span>
+        </button>
     </nav>
+    <img class="sidebar-awan" src="{{ asset('images/masuk/awan.webp') }}" alt="">
 </aside>
 
 <script>
+if (window.matchMedia('(max-width: 860px)').matches) {
+    document.querySelectorAll('.volunteer-menu-dropdown.open').forEach((item) => {
+        item.classList.remove('open');
+        item.querySelector('.volunteer-menu-button').setAttribute('aria-expanded', 'false');
+    });
+}
+
 function toggleVolunteerDropdown(event, dropdownId) {
     event.stopPropagation();
 

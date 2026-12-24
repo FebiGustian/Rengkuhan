@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Mandala;
 use App\Models\Notifikasi;
 use App\Models\Volunteer;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as ViewInstance;
@@ -24,6 +25,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Paginator::defaultView('partials.paginasi');
+
         View::composer(['dashboard-pengurus', 'pengurus.*'], function (ViewInstance $view): void {
             if (session('auth_role') !== 'mandala' || ! session('auth_id')) {
                 return;

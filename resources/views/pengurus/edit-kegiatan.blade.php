@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Edit Kegiatan | Ranah Rengkuh</title>
+<title>Ubah Kegiatan | Ranah Rengkuh</title>
 
 <style>
 * { box-sizing: border-box; }
@@ -140,7 +140,7 @@ body {
 
     <header class="topbar">
         <div class="breadcrumb">
-            <span>Manajemen / Kelola Kegiatan / </span> Edit Kegiatan
+            <span>Manajemen / Kelola Kegiatan / </span> Ubah Kegiatan
         </div>
 
         @include('partials.account-header-actions', ['role' => 'mandala'])
@@ -148,9 +148,10 @@ body {
 
     <div class="content">
 
-        <h1 class="page-title">Edit Kegiatan</h1>
+        <h1 class="page-title">Ubah Kegiatan</h1>
         <p class="page-subtitle">Perbarui rincian, jadwal, kuota, atau biaya pendaftaran kegiatan.</p>
 
+        @if ($errors->any())<div role="alert" style="background:#fdeaea;color:#a02525;padding:12px 16px;border-radius:10px;margin-bottom:16px;font-size:13px">{{ $errors->first() }}</div>@endif
         <div class="form-card">
             <form method="POST" action="{{ route('pengurus.kegiatan.update', $kegiatan->ID_Kegiatan) }}" enctype="multipart/form-data">
                 @csrf
@@ -163,11 +164,9 @@ body {
                     </div>
 
                     <div class="form-group">
-                        <label>Kategori</label>
+                        <label>Program</label>
                         <select name="kategori" class="form-select" required>
-                            <option value="Pendidikan" {{ old('kategori', $kegiatan->Kategori) == 'Pendidikan' ? 'selected' : '' }}>Pendidikan</option>
-                            <option value="Lingkungan" {{ old('kategori', $kegiatan->Kategori) == 'Lingkungan' ? 'selected' : '' }}>Lingkungan</option>
-                            <option value="Sosial" {{ old('kategori', $kegiatan->Kategori) == 'Sosial' ? 'selected' : '' }}>Sosial</option>
+                            @foreach ($programList as $program)<option value="{{ $program }}" @selected(old('kategori', $kegiatan->Kategori) === $program)>{{ $program }}</option>@endforeach
                         </select>
                     </div>
 
@@ -245,6 +244,7 @@ body {
 </main>
 
 @include('partials.custom-form-validation')
+@include('partials.tanggal-input')
 </body>
 </html>
 

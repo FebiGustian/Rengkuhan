@@ -470,7 +470,7 @@ body {
 
     <div class="content">
 
-        <a href="{{ route('volunteer.dashboard') }}" class="btn-back">
+        <a href="{{ route('volunteer.kegiatan') }}" class="btn-back">
             ← Kembali ke Kegiatan
         </a>
 
@@ -480,6 +480,7 @@ body {
             $sisaKuota = max(0, $kegiatan->Kuota - $pendaftarCount);
             $persenTerisi = $kegiatan->Kuota > 0 ? min(100, round(($pendaftarCount / $kegiatan->Kuota) * 100)) : 0;
             $isFull = $sisaKuota <= 0;
+            $ditutup = $kegiatan->sudahLewat();
 
             // Foto Fallback
             $imgSrc = $kegiatan->Foto_Kegiatan 
@@ -487,6 +488,7 @@ body {
                 : 'https://images.unsplash.com/photo-1542810634-71277d95dcbb?q=80&w=1200&auto=format&fit=crop';
         @endphp
 
+        @if (session('error'))<div role="alert" style="background:#fff0ef;color:#a12b2b;padding:12px 16px;border-radius:9px;margin-bottom:16px;font-size:13px">{{ session('error') }}</div>@endif
         <div class="detail-grid">
 
             <!-- KOLOM KIRI (FOTO, DESKRIPSI, 4 BOXES) -->
@@ -499,14 +501,14 @@ body {
 
                 <h1 class="detail-title">{{ $kegiatan->Nama_Kegiatan }}</h1>
                 <p class="detail-desc">
-                    {{ $kegiatan->Deskripsi ?? 'Bersama-sama memberikan pendampingan belajar untuk adik-adik binaan. Kegiatan ini bertujuan untuk meningkatkan semangat belajar dan menumbuhkan rasa percaya diri anak-anak. Mari berbagi ilmu melalui belajar dan bermain bersama.' }}
+                    {{ $kegiatan->Deskripsi ?: 'Belum diisi oleh pengurus.' }}
                 </p>
 
                 <!-- META 4 ITEM -->
                 <div class="meta-info-card">
                     <div class="meta-item">
                         <small>Tanggal</small>
-                        <strong>{{ \Carbon\Carbon::parse($kegiatan->Tanggal_Kegiatan)->translatedFormat('d F Y') }}</strong>
+                        <strong>{{ \Carbon\Carbon::parse($kegiatan->Tanggal_Kegiatan)->format('d/m/Y') }}</strong>
                     </div>
                     <div class="meta-item">
                         <small>Waktu</small>
@@ -526,22 +528,22 @@ body {
                 <div class="section-boxes-grid">
                     <div class="info-card">
                         <h4>Tujuan Kegiatan</h4>
-                        <p>{{ $kegiatan->Tujuan ?? 'Meningkatkan semangat belajar, kemampuan dasar, dan rasa percaya diri adik-adik binaan di wilayah pengabdian.' }}</p>
+                        <p>{{ $kegiatan->Tujuan ?: 'Belum diisi oleh pengurus.' }}</p>
                     </div>
 
                     <div class="info-card">
                         <h4>Aktivitas Volunteer</h4>
-                        <p>{{ $kegiatan->Aktivitas ?? 'Mendampingi baca-tulis dan berhitung, bermain edukatif, games seru, serta sesi cerita bersama.' }}</p>
+                        <p>{{ $kegiatan->Aktivitas ?: 'Belum diisi oleh pengurus.' }}</p>
                     </div>
 
                     <div class="info-card">
                         <h4>Persyaratan Volunteer</h4>
-                        <p>{{ $kegiatan->Persyaratan ?? 'Usia minimal 18 tahun, sabar, komunikatif, dan berkomitmen mengikuti kegiatan hingga selesai.' }}</p>
+                        <p>{{ $kegiatan->Persyaratan ?: 'Belum diisi oleh pengurus.' }}</p>
                     </div>
 
                     <div class="info-card">
                         <h4>Perlengkapan yang Dibawa</h4>
-                        <p>{{ $kegiatan->Perlengkapan ?? 'Alat tulis, buku bacaan anak, botol minum pribadi, serta pakaian rapi dan nyaman.' }}</p>
+                        <p>{{ $kegiatan->Perlengkapan ?: 'Belum diisi oleh pengurus.' }}</p>
                     </div>
                 </div>
 
@@ -584,6 +586,8 @@ body {
 
                     @if($isRegistered)
                         <button class="btn-daftar-figma btn-disabled-figma" disabled>✓ Sudah Terdaftar</button>
+                    @elseif($ditutup)
+                        <button class="btn-daftar-figma btn-disabled-figma" disabled>Pendaftaran Ditutup</button>
                     @elseif($isFull)
                         <button class="btn-daftar-figma btn-disabled-figma" disabled>Kuota Penuh</button>
                     @else

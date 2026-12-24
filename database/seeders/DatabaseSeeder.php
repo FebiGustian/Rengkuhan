@@ -3,12 +3,13 @@
 namespace Database\Seeders;
 
 use App\Models\Coa;
-use App\Models\Kegiatan;
-use App\Models\Mandala;
-use App\Models\Pendaftaran;
-use App\Models\Pembayaran;
-use App\Models\Rab;
 use App\Models\DetailRab;
+use App\Models\Kegiatan;
+use App\Models\KlasifikasiAkun;
+use App\Models\Mandala;
+use App\Models\Pembayaran;
+use App\Models\Pendaftaran;
+use App\Models\Rab;
 use App\Models\Volunteer;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -19,16 +20,27 @@ class DatabaseSeeder extends Seeder
     {
         // 1. Seed Akun COA Keuangan
         $coaData = [
-            ['Nama_Akun' => 'Kas Operasional', 'Jenis_Akun' => 'Aset Lancar', 'Posisi' => 'Debit'],
-            ['Nama_Akun' => 'Bank BCA Rengkuhan', 'Jenis_Akun' => 'Aset Lancar', 'Posisi' => 'Debit'],
-            ['Nama_Akun' => 'Pendapatan Kontribusi Volunteer', 'Jenis_Akun' => 'Pendapatan', 'Posisi' => 'Kredit'],
-            ['Nama_Akun' => 'Pendapatan Donasi', 'Jenis_Akun' => 'Pendapatan', 'Posisi' => 'Kredit'],
-            ['Nama_Akun' => 'Beban Logistik & Konsumsi', 'Jenis_Akun' => 'Beban', 'Posisi' => 'Debit'],
-            ['Nama_Akun' => 'Beban Transportasi & Akomodasi', 'Jenis_Akun' => 'Beban', 'Posisi' => 'Debit'],
+            ['Nama_Akun' => 'Kas Operasional', 'Klasifikasi' => '11'],
+            ['Nama_Akun' => 'Bank BCA Rengkuhan', 'Klasifikasi' => '11', 'Peran' => 'kas_pembayaran'],
+            ['Nama_Akun' => 'Pendapatan Kontribusi Volunteer', 'Klasifikasi' => '41', 'Peran' => 'pendapatan_pembayaran'],
+            ['Nama_Akun' => 'Pendapatan Donasi', 'Klasifikasi' => '41'],
+            ['Nama_Akun' => 'Beban Logistik & Konsumsi', 'Klasifikasi' => '51'],
+            ['Nama_Akun' => 'Beban Transportasi & Akomodasi', 'Klasifikasi' => '51'],
         ];
 
         foreach ($coaData as $coa) {
-            Coa::firstOrCreate(['Nama_Akun' => $coa['Nama_Akun']], $coa);
+            if (Coa::where('Nama_Akun', $coa['Nama_Akun'])->exists()) {
+                continue;
+            }
+
+            $klasifikasi = KlasifikasiAkun::where('Nomor', $coa['Klasifikasi'])->firstOrFail();
+            Coa::create([
+                'Nama_Akun' => $coa['Nama_Akun'],
+                'Jenis_Akun' => $klasifikasi->Jenis,
+                'ID_Klasifikasi' => $klasifikasi->ID_Klasifikasi,
+                'No_Akun' => $klasifikasi->nomorAkunBerikutnya(),
+                'Peran' => $coa['Peran'] ?? null,
+            ]);
         }
 
         // 2. Seed Pengurus (Mandala) & Admin

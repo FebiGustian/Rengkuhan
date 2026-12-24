@@ -290,7 +290,7 @@ body {
 
     <div class="content">
 
-        <h1 class="page-title">Edit Profil & Akun Mandala</h1>
+        <h1 class="page-title">Ubah Profil & Akun Mandala</h1>
         <p class="page-subtitle">Perbarui informasi profil dan kata sandi akun kepengurusan kamu.</p>
 
         @if(session('success'))
@@ -313,7 +313,7 @@ body {
                     @if ($mandala->Foto_Profil)
                         <img class="profile-photo-preview" id="profile-photo-preview" src="{{ asset('storage/'.$mandala->Foto_Profil) }}" alt="Foto profil saat ini">
                     @else
-                        <img class="profile-photo-preview" id="profile-photo-preview" src="" alt="Preview foto profil" hidden>
+                        <img class="profile-photo-preview" id="profile-photo-preview" src="" alt="Pratinjau foto profil" hidden>
                         <span class="user-avatar profile-photo-placeholder" id="profile-photo-placeholder">{{ strtoupper(substr($mandala->Nama, 0, 1)) }}</span>
                     @endif
                     <div>
@@ -346,12 +346,12 @@ body {
                     </div>
 
                     <div class="form-group">
-                        <label>Password Baru (Kosongkan jika tidak diubah)</label>
+                        <label>Kata sandi Baru (Kosongkan jika tidak diubah)</label>
                         <input type="password" name="password" class="form-input" placeholder="Minimal 8 karakter">
                     </div>
 
                     <div class="form-group">
-                        <label>Konfirmasi Password Baru</label>
+                        <label>Konfirmasi Kata sandi Baru</label>
                         <input type="password" name="password_confirmation" class="form-input" placeholder="Ulangi password baru">
                     </div>
                 </div>

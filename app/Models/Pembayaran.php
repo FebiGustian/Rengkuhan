@@ -33,6 +33,34 @@ class Pembayaran extends Model
         ];
     }
 
+    public function nomor(): string
+    {
+        $tanggal = $this->pendaftaran?->Tanggal_Pendaftaran?->format('Ymd') ?? '00000000';
+
+        return 'RR-TXN-'.$tanggal.'-'.str_pad((string) $this->ID_Pembayaran, 3, '0', STR_PAD_LEFT);
+    }
+
+    public function statusTampil(): string
+    {
+        return match ($this->Status) {
+            'Menunggu' => 'Menunggu pembayaran',
+            'Menunggu Verifikasi' => 'Menunggu verifikasi',
+            'Kadaluarsa' => 'Kedaluwarsa',
+            default => $this->Status,
+        };
+    }
+
+    public function tanggalBayar(): string
+    {
+        return $this->Waktu_Bayar?->format('d/m/Y H.i')
+            ?? ($this->Status === 'Lunas' ? 'Tidak tercatat' : 'Belum dibayar');
+    }
+
+    public function perluDibayar(): bool
+    {
+        return $this->Status !== 'Lunas' && (float) $this->Nominal > 0;
+    }
+
     public function pendaftaran(): BelongsTo
     {
         return $this->belongsTo(

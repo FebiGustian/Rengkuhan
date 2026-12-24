@@ -380,7 +380,16 @@ body {
 
 @media(max-width: 900px) {
     .form-layout-grid { grid-template-columns: 1fr; }
-    .form-row { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; gap: 0; }
+    .content { padding: 18px 16px 36px; }
+    .topbar { height: auto; min-height: 58px; padding: 10px 16px; }
+    .page-title { font-size: 22px; }
+    .form-card { padding: 18px; }
+    .form-input, .form-textarea { min-height: 46px; font-size: 16px; }
+    .summary-card { order: -1; padding: 16px; }
+    .summary-thumb { height: 110px; }
+    .action-buttons { flex-direction: column-reverse; align-items: stretch; }
+    .action-buttons > * { min-height: 48px; text-align: center; }
     .sidebar { position: relative; width: 100%; }
     .main { margin-left: 0; }
 }
@@ -413,6 +422,7 @@ body {
             </div>
         @endif
 
+        @if ($errors->any())<div role="alert" style="background:#f8d7da;color:#721c24;padding:12px 16px;border-radius:9px;margin-bottom:16px;font-size:13px">{{ $errors->first() }}</div>@endif
         <div class="form-layout-grid">
 
             <!-- FORMULIR KIRI FIGMA -->
@@ -431,6 +441,9 @@ body {
                         <input type="text" name="nama" value="{{ old('nama', $volunteer->Nama) }}" class="form-input" required>
                     </div>
 
+                    <div class="form-row"><div class="form-group"><label class="form-label" for="nama_panggilan">Nama panggilan</label><input class="form-input" id="nama_panggilan" name="nama_panggilan" maxlength="50" value="{{ old('nama_panggilan', $volunteer->Nama_Panggilan) }}" required>@error('nama_panggilan')<span class="error" style="color:#b42318;font-size:11px">{{ $message }}</span>@enderror</div><div class="form-group"><label class="form-label" for="umur">Umur</label><input class="form-input" id="umur" name="umur" type="number" min="10" max="100" value="{{ old('umur', $volunteer->Umur) }}" required>@error('umur')<span class="error" style="color:#b42318;font-size:11px">{{ $message }}</span>@enderror</div></div>
+<div class="form-row"><div class="form-group"><label class="form-label" for="jenis_kelamin">Jenis kelamin</label><select class="form-input" id="jenis_kelamin" name="jenis_kelamin" required><option value="">Pilih</option>@foreach (['Laki-laki', 'Perempuan'] as $jk)<option @selected(old('jenis_kelamin', $volunteer->Jenis_Kelamin) === $jk)>{{ $jk }}</option>@endforeach</select>@error('jenis_kelamin')<span class="error" style="color:#b42318;font-size:11px">{{ $message }}</span>@enderror</div><div class="form-group"><label class="form-label" for="instagram">Nama pengguna Instagram (opsional)</label><input class="form-input" id="instagram" name="instagram" maxlength="31" placeholder="contoh: ranahrengkuh" value="{{ old('instagram', $volunteer->Instagram) }}">@error('instagram')<span class="error" style="color:#b42318;font-size:11px">{{ $message }}</span>@enderror</div>
+</div>
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Email</label>
@@ -444,21 +457,21 @@ body {
 
                     <div class="form-group">
                         <label class="form-label">Alamat domisili saat ini</label>
-                        <input type="text" name="alamat" value="{{ old('alamat', 'Semarang, Jawa Tengah') }}" class="form-input" placeholder="Kota / Alamat lengkap" required>
+                        <input type="text" name="alamat" value="{{ old('alamat', $volunteer->Alamat_Domisili) }}" class="form-input" placeholder="Kota / Alamat lengkap" required>
                     </div>
 
                     <div class="form-group">
                         <label class="form-label">Motivasi mengikuti kegiatan</label>
-                        <textarea name="motivasi" rows="3" class="form-textarea" placeholder="Ceritakan motivasi dan apa yang ingin kamu bagikan..." required>{{ old('motivasi', 'Ingin berbagi ilmu dan mendampingi adik-adik binaan dengan penuh sukacita.') }}</textarea>
+                        <textarea name="motivasi" rows="3" class="form-textarea" placeholder="Ceritakan motivasi dan apa yang ingin kamu bagikan..." required>{{ old('motivasi') }}</textarea>
                     </div>
 
                     <div class="form-group">
                         <label class="form-label">Pengalaman volunteer (opsional)</label>
-                        <input type="text" name="pengalaman" value="{{ old('pengalaman', 'Belum ada pengalaman volunteer / Pernah ikut aksi lingkungan') }}" class="form-input">
+                        <input type="text" name="pengalaman" value="{{ old('pengalaman') }}" placeholder="Contoh: panitia bakti sosial 2025" class="form-input">
                     </div>
 
                     <label class="checkbox-wrap">
-                        <input type="checkbox" name="setuju" required checked>
+                        <input type="checkbox" name="setuju" required>
                         <span>Saya telah membaca dan menyetujui ketentuan kegiatan serta bersedia mengikuti kegiatan sesuai jadwal yang ditentukan.</span>
                     </label>
 
@@ -477,21 +490,14 @@ body {
             <div class="summary-card">
                 <h4>Ringkasan kegiatan</h4>
 
-                <div class="summary-thumb">
-                    @php
-                        $thumbSrc = $kegiatan->Foto_Kegiatan 
-                            ? asset('storage/' . $kegiatan->Foto_Kegiatan)
-                            : 'https://images.unsplash.com/photo-1542810634-71277d95dcbb?q=80&w=800&auto=format&fit=crop';
-                    @endphp
-                    <img src="{{ $thumbSrc }}" alt="{{ $kegiatan->Nama_Kegiatan }}">
-                </div>
+                @if ($kegiatan->fotoUrl())<div class="summary-thumb"><img src="{{ $kegiatan->fotoUrl() }}" alt="Foto {{ $kegiatan->Nama_Kegiatan }}"></div>@endif
 
                 <span class="summary-kategori">{{ $kegiatan->Kategori ?? 'Pendidikan' }}</span>
                 <div class="summary-title">{{ $kegiatan->Nama_Kegiatan }}</div>
 
                 <div class="summary-meta-row">
                     <span>Tanggal</span>
-                    <strong>{{ \Carbon\Carbon::parse($kegiatan->Tanggal_Kegiatan)->translatedFormat('d F Y') }}</strong>
+                    <strong>{{ \Carbon\Carbon::parse($kegiatan->Tanggal_Kegiatan)->format('d/m/Y') }}</strong>
                 </div>
 
                 <div class="summary-meta-row">

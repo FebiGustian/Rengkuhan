@@ -281,7 +281,7 @@ body {
 
                         <div class="kegiatan-header-name">{{ $pendaftaran->kegiatan->Nama_Kegiatan }}</div>
                         <div class="kegiatan-sub-meta">
-                            {{ $pendaftaran->kegiatan->Kategori ?? 'Pendidikan' }} • {{ \Carbon\Carbon::parse($pendaftaran->kegiatan->Tanggal_Kegiatan)->translatedFormat('d F Y') }} • {{ $pendaftaran->kegiatan->Lokasi ?? 'Semarang' }}
+                            {{ $pendaftaran->kegiatan->Kategori ?? 'Pendidikan' }} • {{ \Carbon\Carbon::parse($pendaftaran->kegiatan->Tanggal_Kegiatan)->format('d/m/Y') }} • {{ $pendaftaran->kegiatan->Lokasi ?? 'Semarang' }}
                         </div>
 
                         <div class="reg-row">

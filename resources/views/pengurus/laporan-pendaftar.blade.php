@@ -231,9 +231,10 @@ tr:hover td { background: #faf9fe; }
                 <button type="submit" class="btn-filter">
                     Terapkan Filter
                 </button>
+                <a href="{{ route('pengurus.laporan.pendaftar') }}" class="btn-filter" style="background:#fff;color:#5d4692;border:1px solid #dcd3ee;text-decoration:none">Reset</a>
 
                 <a href="{{ route('pengurus.laporan.pendaftar', array_merge(request()->all(), ['print' => 1])) }}" target="_blank" class="btn-pdf">
-                    📄 Cetak / Download PDF
+                    📄 Cetak / Unduh PDF
                 </a>
             </form>
         </div>
@@ -261,7 +262,7 @@ tr:hover td { background: #faf9fe; }
                                 <td><strong>{{ $regNo }}</strong></td>
                                 <td>{{ $p->volunteer->Nama ?? '-' }}</td>
                                 <td>{{ $p->kegiatan->Nama_Kegiatan ?? '-' }}</td>
-                                <td>{{ \Carbon\Carbon::parse($p->Tanggal_Pendaftaran)->translatedFormat('d M Y') }}</td>
+                                <td>{{ \Carbon\Carbon::parse($p->Tanggal_Pendaftaran)->format('d/m/Y') }}</td>
                                 <td>
                                     @if($status === 'Lunas')
                                         <span class="status-badge status-lunas">Terdaftar (Lunas)</span>
@@ -288,6 +289,7 @@ tr:hover td { background: #faf9fe; }
     </div>
 </main>
 
+@include('partials.tanggal-input')
 </body>
 </html>
 

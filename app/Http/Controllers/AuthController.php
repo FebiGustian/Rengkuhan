@@ -4,15 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Models\Mandala;
 use App\Models\Volunteer;
+use App\Services\IngatLoginService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly IngatLoginService $ingatLogin) {}
+
+    private function redirectJikaSudahMasuk(): ?RedirectResponse
+    {
+        return match (session('auth_id') ? session('auth_role') : null) {
+            'mandala' => redirect()->route('pengurus.dashboard'),
+            'volunteer' => redirect()->route('volunteer.dashboard'),
+            default => null,
+        };
+    }
+
     public function showRoleSelection()
     {
-        return view('home');
+        return $this->redirectJikaSudahMasuk() ?? view('home');
     }
 
     public function selectRole(Request $request)
@@ -29,7 +41,7 @@ class AuthController extends Controller
         abort_unless(in_array($role, ['mandala', 'volunteer']), 404);
         $roleLabel = $role === 'mandala' ? 'Mandala' : 'Volunteer';
 
-        return view('login', compact('roleLabel', 'role'));
+        return $this->redirectJikaSudahMasuk() ?? view('login', compact('roleLabel', 'role'));
     }
 
     public function login(Request $request, string $role): RedirectResponse
@@ -43,15 +55,13 @@ class AuthController extends Controller
 
         if ($role === 'mandala') {
             $user = Mandala::where('Email', $request->email)->first();
-            $idField = 'ID_Mandala';
         } else {
             $user = Volunteer::where('Email', $request->email)->first();
-            $idField = 'ID_Volunteer';
         }
 
         if (! $user || ! Hash::check($request->password, $user->Password)) {
             return back()->withErrors([
-                'login' => 'Email atau password yang kamu masukkan salah.',
+                'login' => 'Email atau kata sandi yang kamu masukkan salah.',
             ])->onlyInput('email');
         }
 
@@ -63,17 +73,16 @@ class AuthController extends Controller
             return back()->withErrors(['login' => $message])->onlyInput('email');
         }
 
+        if ($user instanceof Mandala && ! $user->Status_Aktif) {
+            return back()->withErrors(['login' => 'Akun Mandala kamu sedang nonaktif. Hubungi Mandala lain untuk mengaktifkannya kembali.'])->onlyInput('email');
+        }
+
         $request->session()->regenerate();
+        $this->ingatLogin->isiSesi($role, $user);
 
-        $jabatan = $role === 'mandala' ? ($user->Jabatan ?? 'Mandala') : 'Volunteer';
-
-        session([
-            'auth_role' => $role,
-            'auth_id' => $user->$idField,
-            'auth_name' => $user->Nama,
-            'auth_email' => $user->Email,
-            'auth_jabatan' => $jabatan,
-        ]);
+        if ($request->boolean('ingat')) {
+            $this->ingatLogin->ingat($role, $user);
+        }
 
         if ($role === 'mandala') {
             return redirect()->route('pengurus.dashboard')->with('success', 'Selamat datang kembali di Dashboard Mandala!');
@@ -97,14 +106,16 @@ class AuthController extends Controller
             'email' => 'required|email|max:150|unique:volunteer,Email',
             'no_telpon' => 'required|string|max:20',
             'password' => 'required|string|min:8|confirmed',
+            'setuju' => 'accepted',
         ], [
+            'setuju.accepted' => 'Centang persetujuan untuk melanjutkan.',
             'nama.required' => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah terdaftar.',
             'no_telpon.required' => 'Nomor WhatsApp / telepon wajib diisi.',
-            'password.min' => 'Password minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
         Volunteer::create([
@@ -133,14 +144,16 @@ class AuthController extends Controller
             'email' => 'required|email|max:150|unique:mandala,Email',
             'no_telpon' => 'required|string|max:20',
             'password' => 'required|string|min:8|confirmed',
+            'setuju' => 'accepted',
         ], [
+            'setuju.accepted' => 'Centang persetujuan untuk melanjutkan.',
             'nama.required' => 'Nama pengurus wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah terdaftar sebagai Mandala.',
             'no_telpon.required' => 'Nomor WhatsApp / telepon wajib diisi.',
-            'password.min' => 'Password minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
         Mandala::create([
@@ -158,6 +171,7 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $this->ingatLogin->lupakan($request);
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

@@ -29,12 +29,10 @@
     </summary>
     <div class="account-dropdown">
         <a href="{{ route($profileRoutePrefix.'.profil') }}">Profil Akun</a>
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">Keluar</button>
-        </form>
+        <button type="button" data-keluar>Keluar</button>
     </div>
 </details>
+@include('partials.konfirmasi-keluar')
 <script>
 document.addEventListener('click', (event) => {
     document.querySelectorAll('.account-profile-menu[open]').forEach((menu) => {

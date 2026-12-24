@@ -152,6 +152,7 @@ body {
         <h1 class="page-title">Tambah Kegiatan Baru</h1>
         <p class="page-subtitle">Lengkapi formulir untuk mempublikasikan program kerelawanan baru.</p>
 
+        @if ($errors->any())<div role="alert" style="background:#fdeaea;color:#a02525;padding:12px 16px;border-radius:10px;margin-bottom:16px;font-size:13px">{{ $errors->first() }}</div>@endif
         <div class="form-card">
             <form method="POST" action="{{ route('pengurus.kegiatan.store') }}" enctype="multipart/form-data">
                 @csrf
@@ -159,19 +160,16 @@ body {
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="nama_kegiatan">Nama Kegiatan <span class="required-indicator" aria-hidden="true">*</span></label>
-                        <input id="nama_kegiatan" type="text" name="nama_kegiatan" class="form-input" placeholder="Contoh: Mengajar Anak Binaan" required>
+                        <input id="nama_kegiatan" type="text" name="nama_kegiatan" class="form-input" placeholder="Contoh: Mengajar Anak Binaan" value="{{ old('nama_kegiatan') }}" required>
                     </div>
 
                     <div class="form-group">
                         <label for="kategori">Program <span class="required-indicator" aria-hidden="true">*</span></label>
                         <div style="display: flex; gap: 8px; align-items: center;">
                             <select id="kategori" name="kategori" class="form-select" style="flex: 1;" required>
-                                <option value="Pendidikan">Pendidikan</option>
-                                <option value="Lingkungan">Lingkungan</option>
-                                <option value="Sosial">Sosial</option>
+                                @foreach ($programList as $program)<option value="{{ $program }}" @selected(old('kategori') === $program)>{{ $program }}</option>@endforeach
                             </select>
                             <button type="button" id="btn-tambah-program" onclick="toggleTambahProgram(true)" style="padding: 10px 14px; border-radius: 10px; border: 1px solid #d4cbe5; background: #f3effb; color: #5b3cc4; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap;">+ Tambah</button>
-                            <button type="button" id="btn-hapus-program" onclick="hapusProgramTerpilih()" style="padding: 10px 14px; border-radius: 10px; border: 1px solid #f5c2c7; background: #fff5f5; color: #c92a2a; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap;">Hapus</button>
                         </div>
                         <div id="tambah-program-box" style="display: none; margin-top: 8px; gap: 8px; align-items: center;">
                             <input type="text" id="input-program-baru" class="form-input" placeholder="Nama program baru..." style="flex: 1;">
@@ -190,27 +188,27 @@ body {
 
                     <div class="form-group">
                         <label>Waktu Kegiatan</label>
-                        <input type="text" name="waktu" class="form-input" placeholder="09.00 - 12.00 WIB" value="09.00 - 12.00 WIB">
+                        <input type="text" name="waktu" class="form-input" placeholder="09.00 - 12.00 WIB" value="{{ old('waktu', '09.00 - 12.00 WIB') }}">
                     </div>
 
                     <div class="form-group">
                         <label for="lokasi">Lokasi Kegiatan <span class="required-indicator" aria-hidden="true">*</span></label>
-                        <input id="lokasi" type="text" name="lokasi" class="form-input" placeholder="Semarang" required>
+                        <input id="lokasi" type="text" name="lokasi" class="form-input" placeholder="Semarang" value="{{ old('lokasi') }}" required>
                     </div>
 
                     <div class="form-group">
                         <label>Penyelenggara</label>
-                        <input type="text" name="penyelenggara" class="form-input" placeholder="Ranah Rengkuh" value="Ranah Rengkuh">
+                        <input type="text" name="penyelenggara" class="form-input" placeholder="Ranah Rengkuh" value="{{ old('penyelenggara', 'Ranah Rengkuh') }}">
                     </div>
 
                     <div class="form-group">
                         <label for="kuota">Kuota Relawan <span class="required-indicator" aria-hidden="true">*</span></label>
-                        <input id="kuota" type="number" name="kuota" class="form-input" min="1" max="1000" placeholder="20" required>
+                        <input id="kuota" type="number" name="kuota" class="form-input" min="1" max="1000" placeholder="20" value="{{ old('kuota') }}" required>
                     </div>
 
                     <div class="form-group">
                         <label for="biaya">Biaya Pendaftaran / Komitmen (Rp) <span class="required-indicator" aria-hidden="true">*</span></label>
-                        <input id="biaya" type="number" name="biaya" class="form-input" min="0" placeholder="50000" value="50000" required>
+                        <input id="biaya" type="number" name="biaya" class="form-input" min="0" placeholder="50000" value="{{ old('biaya', 50000) }}" required>
                     </div>
                 </div>
 
@@ -221,25 +219,25 @@ body {
 
                 <div class="form-group">
                     <label>Deskripsi Kegiatan</label>
-                    <textarea name="deskripsi" rows="3" class="form-textarea" placeholder="Jelaskan gambaran umum kegiatan..."></textarea>
+                    <textarea name="deskripsi" rows="3" class="form-textarea" placeholder="Jelaskan gambaran umum kegiatan...">{{ old('deskripsi') }}</textarea>
                 </div>
 
                 <div class="form-grid">
                     <div class="form-group">
                         <label>Tujuan Kegiatan</label>
-                        <textarea name="tujuan" rows="2" class="form-textarea" placeholder="Tujuan yang ingin dicapai..."></textarea>
+                        <textarea name="tujuan" rows="2" class="form-textarea" placeholder="Tujuan yang ingin dicapai...">{{ old('tujuan') }}</textarea>
                     </div>
                     <div class="form-group">
                         <label>Aktivitas Volunteer</label>
-                        <textarea name="aktivitas" rows="2" class="form-textarea" placeholder="Hal apa saja yang dilakukan volunteer..."></textarea>
+                        <textarea name="aktivitas" rows="2" class="form-textarea" placeholder="Hal apa saja yang dilakukan volunteer...">{{ old('aktivitas') }}</textarea>
                     </div>
                     <div class="form-group">
                         <label>Persyaratan Volunteer</label>
-                        <textarea name="persyaratan" rows="2" class="form-textarea" placeholder="Syarat usia, komitmen, dll..."></textarea>
+                        <textarea name="persyaratan" rows="2" class="form-textarea" placeholder="Syarat usia, komitmen, dll...">{{ old('persyaratan') }}</textarea>
                     </div>
                     <div class="form-group">
                         <label>Perlengkapan yang Dibawa</label>
-                        <textarea name="perlengkapan" rows="2" class="form-textarea" placeholder="Alat tulis, botol minum, pakaian..."></textarea>
+                        <textarea name="perlengkapan" rows="2" class="form-textarea" placeholder="Alat tulis, botol minum, pakaian...">{{ old('perlengkapan') }}</textarea>
                     </div>
                 </div>
 
@@ -281,42 +279,6 @@ document.querySelectorAll('form [required]').forEach(function (el) {
 });
 </script>
 <script>
-const PROGRAM_STORAGE_KEY = 'rengkuhan_programs';
-
-function loadProgramsFromStorage() {
-    var select = document.getElementById('kategori');
-    if (!select) return;
-    try {
-        var saved = localStorage.getItem(PROGRAM_STORAGE_KEY);
-        if (!saved) return;
-        var list = JSON.parse(saved);
-        if (!Array.isArray(list) || list.length === 0) return;
-
-        var currentVal = select.value;
-        select.innerHTML = '';
-        list.forEach(function (name) {
-            var opt = document.createElement('option');
-            opt.value = name;
-            opt.textContent = name;
-            select.appendChild(opt);
-        });
-        if (list.includes(currentVal)) {
-            select.value = currentVal;
-        }
-    } catch (e) {}
-}
-
-function saveProgramsToStorage() {
-    var select = document.getElementById('kategori');
-    if (!select) return;
-    try {
-        var list = Array.from(select.options).map(function (opt) { return opt.value; });
-        localStorage.setItem(PROGRAM_STORAGE_KEY, JSON.stringify(list));
-    } catch (e) {}
-}
-
-document.addEventListener('DOMContentLoaded', loadProgramsFromStorage);
-
 function toggleTambahProgram(show) {
     var box = document.getElementById('tambah-program-box');
     var input = document.getElementById('input-program-baru');
@@ -355,26 +317,10 @@ function simpanProgramBaru() {
         return opt.value.toLowerCase() === nama.toLowerCase();
     }).value;
 
-    saveProgramsToStorage();
     toggleTambahProgram(false);
 }
-
-function hapusProgramTerpilih() {
-    var select = document.getElementById('kategori');
-    if (!select || select.selectedIndex < 0) return;
-
-    if (select.options.length <= 1) {
-        alert('Minimal harus ada 1 program.');
-        return;
-    }
-
-    var selected = select.options[select.selectedIndex];
-    if (confirm('Hapus program "' + selected.text + '" dari daftar?')) {
-        select.remove(select.selectedIndex);
-        saveProgramsToStorage();
-    }
-}
 </script>
+@include('partials.tanggal-input')
 </body>
 </html>
 
