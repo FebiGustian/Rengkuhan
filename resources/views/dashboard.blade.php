@@ -50,7 +50,7 @@ $belumLunas = $totalTagihan - $totalLunas;
     @forelse ($kegiatanSaya as $p)
         @php $k = $p->kegiatan; $bayar = $p->pembayaranTerakhir(); $foto = $k->fotoUrl(); @endphp
         <div class="saya">@if ($foto)<img class="mini" src="{{ $foto }}" alt="">@else<span class="mini">{{ $kalender }}</span>@endif
-        <div><h3>{{ $k->Nama_Kegiatan }}</h3><div class="meta"><span>{{ $kalender }}{{ $k->Tanggal_Kegiatan->format('d/m/Y') }}</span><span>{{ $lokasi }}{{ $k->Lokasi ?: 'Menyusul' }}</span></div><span class="tanda {{ $k->sudahLewat() ? '' : 'hijau' }}">{{ $k->sudahLewat() ? 'Selesai' : 'Aktif' }}</span>@if ($bayar)<span class="tanda {{ $bayar->perluDibayar() ? 'kuning' : '' }}">{{ $bayar->perluDibayar() ? 'Belum Bayar' : ((float) $bayar->Nominal > 0 ? 'Sudah Bayar' : 'Gratis') }}</span>@endif</div>
+        <div><h3>{{ $k->Nama_Kegiatan }}</h3><div class="meta"><span>{{ $kalender }}{{ $k->Tanggal_Kegiatan->format('d/m/Y') }}</span><span>{{ $lokasi }}{{ $k->Lokasi ?: 'Menyusul' }}</span></div><span class="tanda {{ $k->sudahLewat() ? '' : 'hijau' }}">{{ $k->sudahLewat() ? 'Selesai' : 'Aktif' }}</span>@if ($bayar)@php $status = $p->statusVolunteer(); @endphp<span class="tanda {{ $bayar->perluDibayar() ? $status['warna'] : '' }}">{{ $bayar->perluDibayar() ? $status['teks'] : ((float) $bayar->Nominal > 0 ? 'Lunas' : 'Gratis') }}</span>@endif</div>
         <a class="tautan" href="{{ route('volunteer.kegiatan.detail', $k->ID_Kegiatan) }}">Lihat Detail</a></div>
     @empty<div class="hampa">Kamu belum mendaftar kegiatan. Pilih salah satu di bawah, ya!</div>@endforelse
     </section>

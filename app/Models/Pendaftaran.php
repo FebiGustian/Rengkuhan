@@ -35,6 +35,35 @@ class Pendaftaran extends Model
         return $this->pembayaran->sortByDesc('ID_Pembayaran')->first();
     }
 
+    public function bisaDibayar(): bool
+    {
+        return (bool) $this->pembayaranTerakhir()?->perluDibayar() && ! $this->kegiatan?->sudahLewat();
+    }
+
+    /** Belum lunas dan kegiatannya sudah lewat. */
+    public function tagihanKedaluwarsa(): bool
+    {
+        return (bool) $this->pembayaranTerakhir()?->perluDibayar() && ! $this->bisaDibayar();
+    }
+
+    /**
+     * Satu sumber label status untuk semua halaman volunteer.
+     *
+     * @return array{teks: string, warna: string}
+     */
+    public function statusVolunteer(): array
+    {
+        $lewat = (bool) $this->kegiatan?->sudahLewat();
+
+        if ($this->pembayaranTerakhir()?->perluDibayar()) {
+            return $lewat
+                ? ['teks' => 'Kedaluwarsa', 'warna' => 'merah']
+                : ['teks' => 'Menunggu pembayaran', 'warna' => 'kuning'];
+        }
+
+        return $lewat ? ['teks' => 'Selesai', 'warna' => 'abu'] : ['teks' => 'Terdaftar', 'warna' => ''];
+    }
+
     public function nomor(): string
     {
         return 'RR-REG-'.$this->Tanggal_Pendaftaran->format('Ymd').'-'.str_pad((string) $this->ID_Pendaftaran, 3, '0', STR_PAD_LEFT);

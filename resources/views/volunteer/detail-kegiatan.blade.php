@@ -306,6 +306,10 @@ body {
     margin-bottom: 14px;
 }
 
+.badge-kuning { background: #fff3d9; color: #875504; }
+.badge-merah { background: #fde8e8; color: #a32020; }
+.badge-abu { background: #ece8f4; color: #6b5f86; }
+
 .badge-penuh {
     background: #fde8e8;
     color: #c81e1e;
@@ -555,7 +559,12 @@ body {
                 <div class="register-card">
                     <h3>Pendaftaran Volunteer</h3>
 
-                    @if($isFull)
+                    @if($pendaftaranSaya)
+                        @php $status = $pendaftaranSaya->statusVolunteer(); @endphp
+                        <span class="badge-tersedia badge-{{ $status['warna'] ?: 'terdaftar' }}">{{ $status['teks'] }}</span>
+                    @elseif($ditutup)
+                        <span class="badge-tersedia badge-abu">Pendaftaran Ditutup</span>
+                    @elseif($isFull)
                         <span class="badge-tersedia badge-penuh">Kuota Penuh</span>
                     @else
                         <span class="badge-tersedia">Masih tersedia</span>
@@ -584,7 +593,12 @@ body {
                         <p>Pembayaran dilakukan setelah pendaftaran melalui metode pembayaran yang tersedia.</p>
                     </div>
 
-                    @if($isRegistered)
+                    @if($pendaftaranSaya?->bisaDibayar())
+                        <a href="{{ route('volunteer.pembayaran.instruksi', $pendaftaranSaya->pembayaranTerakhir()->ID_Pembayaran) }}" class="btn-daftar-figma">Bayar</a>
+                    @elseif($pendaftaranSaya?->tagihanKedaluwarsa())
+                        <button class="btn-daftar-figma btn-disabled-figma" type="button" disabled title="Kegiatan sudah lewat, jadi tagihan ini tidak bisa dibayar lagi.">Bayar</button>
+                        <div class="footnote" style="color: #a32020;">Kedaluwarsa karena sudah lewat tanggal kegiatan.</div>
+                    @elseif($isRegistered)
                         <button class="btn-daftar-figma btn-disabled-figma" disabled>✓ Sudah Terdaftar</button>
                     @elseif($ditutup)
                         <button class="btn-daftar-figma btn-disabled-figma" disabled>Pendaftaran Ditutup</button>
@@ -596,9 +610,11 @@ body {
                         </a>
                     @endif
 
+                    @unless($isRegistered || $ditutup || $isFull)
                     <div class="footnote">
                         Pilih Daftar Sekarang untuk mengisi formulir pendaftaran kegiatan.
                     </div>
+                    @endunless
                 </div>
 
                 <div class="note-card">

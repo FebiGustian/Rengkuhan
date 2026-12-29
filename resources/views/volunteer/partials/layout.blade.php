@@ -26,7 +26,7 @@ body { margin:0; font-family:'Segoe UI', Arial, sans-serif; background:#eaf4ff; 
 .kartu-isi .btn { margin-top:auto; }
 .baris-kegiatan { display:flex; align-items:center; gap:14px; margin-bottom:10px; padding:14px; border-radius:12px; background:#fff; border:1px solid #e6e0f2; }
 .baris-kegiatan > div { flex:1; min-width:0; } .baris-kegiatan strong { display:block; margin-bottom:4px; color:#493a80; font-size:15px; } .baris-kegiatan small { color:#746a92; font-size:12px; }
-.label { display:inline-block; padding:5px 11px; border-radius:99px; background:#d6f2d2; color:#276437; font-size:11px; font-weight:700; white-space:nowrap; } .label.kuning { background:#fff3d9; color:#875504; } .label.abu { background:#ece8f4; color:#6b5f86; }
+.label { display:inline-block; padding:5px 11px; border-radius:99px; background:#d6f2d2; color:#276437; font-size:11px; font-weight:700; white-space:nowrap; } .label.kuning { background:#fff3d9; color:#875504; } .baris-kegiatan .catatan-lewat { display:block; margin-top:4px; color:#a32020; } .btn:disabled { background:#d5d0e2 !important; color:#6f6886 !important; cursor:not-allowed; } .label.merah { background:#fde8e8; color:#a32020; } .label.abu { background:#ece8f4; color:#6b5f86; }
 .btn { display:inline-flex; min-height:42px; align-items:center; justify-content:center; padding:0 16px; border:1px solid transparent; border-radius:9px; background:#5d4692; color:#fff; font:inherit; font-size:13px; font-weight:700; text-decoration:none; cursor:pointer; }
 .btn.kedua { background:#fff; border-color:#d5cde8; color:#5d4692; }
 .kosong { padding:30px 18px; border:1px dashed #cfc6e3; border-radius:14px; background:#fff; color:#7d719d; text-align:center; font-size:13px; }

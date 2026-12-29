@@ -225,6 +225,28 @@ class RevisiAksiaraTest extends TestCase
             ->assertSee('<strong>Kegiatan uji 1</strong>', false)->assertDontSee('<strong>Kegiatan uji 7</strong>', false);
     }
 
+    public function test_tombol_bayar_konsisten_di_semua_halaman_volunteer(): void
+    {
+        $bayar = Pembayaran::where('Status', '!=', 'Lunas')->firstOrFail();
+        $kegiatan = $bayar->pendaftaran->kegiatan;
+        $instruksi = route('volunteer.pembayaran.instruksi', $bayar->ID_Pembayaran);
+        $halaman = [route('volunteer.kegiatan'), route('volunteer.riwayat.pendaftaran'), route('volunteer.kegiatan.detail', $kegiatan->ID_Kegiatan)];
+        $this->sebagaiVolunteer($bayar->pendaftaran->volunteer);
+
+        $kegiatan->update(['Tanggal_Kegiatan' => today()]);
+        foreach ([...$halaman, route('volunteer.pembayaran')] as $url) {
+            $this->get($url)->assertOk()->assertSee('Menunggu pembayaran')->assertSee($instruksi);
+        }
+
+        $kegiatan->update(['Tanggal_Kegiatan' => today()->subDay()]);
+        foreach ([...$halaman, route('volunteer.pembayaran')] as $url) {
+            $this->get($url)->assertOk()->assertSee('Kedaluwarsa karena sudah lewat tanggal kegiatan.')->assertSee('tagihan ini tidak bisa dibayar lagi')->assertDontSee($instruksi);
+        }
+        $this->get(route('volunteer.dashboard'))->assertDontSee($instruksi)->assertSee('Kedaluwarsa')->assertDontSee('1 belum bayar');
+        $this->get($instruksi)->assertRedirect(route('volunteer.pembayaran'))->assertSessionHas('error');
+        $this->post(route('volunteer.pembayaran.regenerasi-snap', $bayar->ID_Pembayaran))->assertRedirect(route('volunteer.pembayaran'));
+    }
+
     public function test_dashboard_volunteer_menampilkan_ringkasan_dan_pengumuman(): void
     {
         $bayar = Pembayaran::where('Status', '!=', 'Lunas')->firstOrFail();
@@ -232,7 +254,7 @@ class RevisiAksiaraTest extends TestCase
 
         $this->sebagaiVolunteer($pemilik)->get(route('volunteer.dashboard'))->assertOk()
             ->assertSee('Jangan lupa!')->assertSee(route('volunteer.pembayaran.instruksi', $bayar->ID_Pembayaran))
-            ->assertSee('0 lunas · 1 belum bayar')->assertSee('Belum Bayar');
+            ->assertSee('0 lunas · 1 belum bayar')->assertSee('Menunggu pembayaran');
 
         $baru = Volunteer::create(['Nama' => 'Tanpa Kegiatan', 'Email' => 'baru@example.com', 'Password' => 'x']);
         $this->sebagaiVolunteer($baru)->get(route('volunteer.dashboard'))->assertOk()->assertSee('Belum daftar')->assertSee('Lengkapi profilmu');

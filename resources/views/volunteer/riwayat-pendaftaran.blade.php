@@ -165,6 +165,8 @@ body {
 }
 
 .status-lunas { background: #e2f7ec; color: #17834a; }
+.btn-detail:disabled { border: 0; background: #d5d0e2; color: #6f6886; cursor: not-allowed; }
+.status-ditutup { background: #fde8e8; color: #a32020; }
 .status-menunggu { background: #fff3d9; color: #925c04; }
 
 .btn-detail {
@@ -271,6 +273,9 @@ body {
                             <div style="font-size: 12.5px; color: #6a5c8e;">
                                 📍 {{ $keg->Lokasi ?? 'Semarang' }} · 📅 {{ date('d/m/Y', strtotime($keg->Tanggal_Kegiatan)) }}
                             </div>
+                            @if($p->tagihanKedaluwarsa())
+                                <div style="margin-top: 5px; font-size: 12.5px; color: #a32020;">Kedaluwarsa karena sudah lewat tanggal kegiatan.</div>
+                            @endif
                         </div>
                     </div>
 
@@ -278,17 +283,20 @@ body {
                         @if($isLunas)
                             <span class="status-badge status-lunas">✓ Pembayaran Lunas</span>
                         @else
-                            <span class="status-badge status-menunggu">⏳ {{ $bayar->Status ?? 'Menunggu Pembayaran' }}</span>
+                            @php $status = $p->statusVolunteer(); @endphp
+                            <span class="status-badge status-{{ $status['warna'] === 'merah' ? 'ditutup' : 'menunggu' }}">{{ $status['teks'] }}</span>
                         @endif
 
                         <div style="display: flex; gap: 8px;">
                             <a href="{{ route('volunteer.kegiatan.detail', $keg->ID_Kegiatan) }}" class="btn-detail" style="background: transparent; color: #55447a; border: 1px solid #dcd3ee;">
                                 Detail Kegiatan
                             </a>
-                            @if($bayar && !$isLunas)
+                            @if($p->bisaDibayar())
                                 <a href="{{ route('volunteer.pembayaran.instruksi', $bayar->ID_Pembayaran) }}" class="btn-detail">
-                                    Bayar Sekarang
+                                    Bayar
                                 </a>
+                            @elseif($p->tagihanKedaluwarsa())
+                                <button class="btn-detail" type="button" disabled title="Kegiatan sudah lewat, jadi tagihan ini tidak bisa dibayar lagi.">Bayar</button>
                             @elseif($bayar && $isLunas)
                                 <a href="{{ route('volunteer.pembayaran.sukses', $bayar->ID_Pembayaran) }}" class="btn-detail">
                                     Lihat Nota

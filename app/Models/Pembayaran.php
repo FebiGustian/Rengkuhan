@@ -61,6 +61,12 @@ class Pembayaran extends Model
         return $this->Status !== 'Lunas' && (float) $this->Nominal > 0;
     }
 
+    /** Tagihan hanya bisa dibayar selama kegiatannya belum lewat. */
+    public function bisaDibayar(): bool
+    {
+        return $this->perluDibayar() && ! $this->pendaftaran?->kegiatan?->sudahLewat();
+    }
+
     public function pendaftaran(): BelongsTo
     {
         return $this->belongsTo(

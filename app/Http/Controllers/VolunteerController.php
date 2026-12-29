@@ -39,7 +39,8 @@ class VolunteerController extends Controller
             ->get();
 
         $tagihan = $pendaftaranList->map(fn (Pendaftaran $p) => $p->pembayaranTerakhir())
-            ->filter(fn (?Pembayaran $bayar): bool => $bayar !== null && (float) $bayar->Nominal > 0);
+            ->filter(fn (?Pembayaran $bayar): bool => $bayar !== null && (float) $bayar->Nominal > 0
+                && ($bayar->Status === 'Lunas' || $bayar->bisaDibayar()));
 
         return view('dashboard', [
             'volunteer' => $volunteer,
@@ -165,6 +166,8 @@ class VolunteerController extends Controller
         return view('volunteer.detail-kegiatan', [
             'kegiatan' => $kegiatan,
             'registeredKegiatanIds' => $registeredKegiatanIds,
+            'pendaftaranSaya' => Pendaftaran::with(['kegiatan', 'pembayaran'])
+                ->where('ID_Volunteer', $volunteerId)->where('ID_Kegiatan', $idKegiatan)->first(),
             'nama' => session('auth_name'),
         ]);
     }
@@ -300,6 +303,10 @@ class VolunteerController extends Controller
             return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran);
         }
 
+        if (! $pembayaran->bisaDibayar()) {
+            return $this->tagihanDitutup();
+        }
+
         $snapToken = $pembayaran->Snap_Token;
         $orderId = $pembayaran->Order_ID;
         $midtransError = null;
@@ -422,6 +429,10 @@ class VolunteerController extends Controller
             return redirect()->route('volunteer.pembayaran.sukses', $pembayaran->ID_Pembayaran);
         }
 
+        if (! $pembayaran->bisaDibayar()) {
+            return $this->tagihanDitutup();
+        }
+
         try {
             $midtransService->createSnapTransaction($pembayaran, true);
 
@@ -431,6 +442,12 @@ class VolunteerController extends Controller
             return redirect()->route('volunteer.pembayaran.instruksi', $pembayaran->ID_Pembayaran)
                 ->with('error', $exception->getMessage());
         }
+    }
+
+    private function tagihanDitutup(): RedirectResponse
+    {
+        return redirect()->route('volunteer.pembayaran')
+            ->with('error', 'Tagihan ini kedaluwarsa karena kegiatannya sudah lewat.');
     }
 
     protected function findOwnedPembayaran(int $idPembayaran): Pembayaran
@@ -472,7 +489,7 @@ class VolunteerController extends Controller
             ->get();
 
         return view('volunteer.pembayaran', [
-            'tagihanList' => $pembayaranList->filter->perluDibayar()->values(),
+            'tagihanList' => $pembayaranList->filter->perluDibayar()->sortByDesc(fn (Pembayaran $p): bool => $p->bisaDibayar())->values(),
             'jumlahLunas' => $pembayaranList->where('Status', 'Lunas')->count(),
             'nama' => session('auth_name'),
         ]);
