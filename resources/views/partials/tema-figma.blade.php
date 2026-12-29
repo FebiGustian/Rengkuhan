@@ -17,6 +17,7 @@ input, select, textarea { font-family:Nunito, 'Segoe UI', sans-serif !important;
 .sidebar .brand-label { margin:8px 0 6px !important; font:500 10px Poppins, sans-serif !important; letter-spacing:.3px !important; }
 .sidebar .menu { gap:0 !important; margin-top:6px !important; }
 .sidebar .menu > a, .sidebar .menu .menu-keluar, .sidebar .volunteer-menu-button { min-height:46px !important; padding:11px 24px 11px 34px !important; border-radius:0 !important; color:#5c4b99 !important; font:500 14px Poppins, sans-serif !important; gap:14px !important; }
+.sidebar .menu > a svg, .sidebar .menu .menu-keluar svg { width:20px !important; height:20px !important; flex:0 0 20px !important; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .sidebar .menu > a:hover, .sidebar .menu .menu-keluar:hover, .sidebar .volunteer-menu-button:hover { background:#cfc6ef !important; color:#463681 !important; }
 .sidebar .menu > a.active, .sidebar .volunteer-menu-button.active { background:#5c4b99 !important; color:#fff !important; }
 .sidebar .volunteer-submenu { padding:4px 18px 4px 50px !important; } .sidebar .volunteer-submenu a { font-family:Poppins, sans-serif !important; font-weight:500 !important; }

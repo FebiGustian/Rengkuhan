@@ -212,7 +212,7 @@ body {
 
             <div class="success-header-text">Pembayaran Berhasil</div>
             <p class="success-desc">
-                Terima kasih, {{ $nama }}! Pembayaran Rp{{ number_format($pembayaran->Nominal, 0, ',', '.') }} telah diterima dan tempatmu sudah dikonfirmasi.
+                Terima kasih, {{ $nama }}! Pembayaran Rp{{ number_format($pembayaran->Nominal, 0, ',', '.') }} telah diterima dan pendaftaranmu sudah dikonfirmasi.
             </p>
 
             <div class="total-paid-box">

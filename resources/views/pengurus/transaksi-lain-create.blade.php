@@ -52,6 +52,8 @@
 const $ = (id) => document.getElementById(id);
 const form = $('form-transaksi'), panels = [...document.querySelectorAll('[data-panel]')], daftar = $('daftar-barang'), bisaAcara = @js($tipe === 'pengeluaran');
 let langkah = 0;
+let yakin = false;
+window.addEventListener('pageshow', () => { yakin = false; });
 function tampilkan(n) {
     langkah = n;
     panels.forEach((p, i) => p.hidden = i !== n);
@@ -72,7 +74,10 @@ $('kembali').onclick = () => tampilkan(langkah - 1);
 form.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if (e.target.id === 'nama-jenis') $('simpan-jenis').click(); else if (langkah < 2) $('berikutnya').click(); } });
 form.addEventListener('submit', (e) => {
     if (e.submitter?.value === 'unggah') {
-        if (!panels.every((_, i) => periksa(i)) || !confirm('Unggah transaksi ke Jurnal Umum? Setelah terunggah, transaksi tidak dapat diubah.')) e.preventDefault();
+        if (yakin) return;
+        e.preventDefault();
+        const tombol = e.submitter;
+        if (panels.every((_, i) => periksa(i))) tanyaMandala({ judul: 'Unggah ke Jurnal Umum?', isi: 'Setelah terunggah, transaksi tidak bisa diubah.', iya: 'Iya, unggah' }).then((ok) => { if (ok) { yakin = true; form.requestSubmit(tombol); } });
     } else {
         const wajib = [$('tanggal'), $('jenis')];
         $('jenis').setCustomValidity($('jenis').value && $('jenis').value !== '__tambah__' ? '' : 'Pilih jenis transaksi.');

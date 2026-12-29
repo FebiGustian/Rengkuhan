@@ -59,7 +59,7 @@ $belumLunas = $totalTagihan - $totalLunas;
     <div class="geser"><div class="tersedia" id="tersedia" tabindex="0" aria-label="Kegiatan tersedia">
     @foreach ($kegiatanTersedia as $k)
         @php $sisa = max(0, $k->Kuota - $k->pendaftaran_count); $foto = $k->fotoUrl(); @endphp
-        <article>@if ($foto)<img class="mini" src="{{ $foto }}" alt="" loading="lazy">@else<span class="mini">{{ $kalender }}</span>@endif<div><h3>{{ $k->Nama_Kegiatan }}</h3><div class="meta"><span>{{ $kalender }}{{ $k->Tanggal_Kegiatan->format('d/m/Y') }}</span><span>{{ $lokasi }}{{ $k->Lokasi ?: 'Menyusul' }}</span></div><a class="tautan" href="{{ route('volunteer.kegiatan.detail', $k->ID_Kegiatan) }}">Lihat Detail</a><span class="tanda {{ $sisa ? 'hijau' : 'merah' }}">{{ $sisa ? 'Sisa '.$sisa.' tempat' : 'Kuota Penuh' }}</span></div></article>
+        <article>@if ($foto)<img class="mini" src="{{ $foto }}" alt="" loading="lazy">@else<span class="mini">{{ $kalender }}</span>@endif<div><h3>{{ $k->Nama_Kegiatan }}</h3><div class="meta"><span>{{ $kalender }}{{ $k->Tanggal_Kegiatan->format('d/m/Y') }}</span><span>{{ $lokasi }}{{ $k->Lokasi ?: 'Menyusul' }}</span></div><a class="tautan" href="{{ route('volunteer.kegiatan.detail', $k->ID_Kegiatan) }}">Lihat Detail</a><span class="tanda {{ $sisa ? 'hijau' : 'merah' }}">{{ $sisa ? 'Sisa kuota '.$sisa : 'Kuota Penuh' }}</span></div></article>
     @endforeach
     </div><button class="maju" id="maju" type="button" aria-label="Kegiatan berikutnya" hidden>{{ $svg('<path d="M9 5l7 7-7 7"/>') }}</button></div>@endif
     </section>

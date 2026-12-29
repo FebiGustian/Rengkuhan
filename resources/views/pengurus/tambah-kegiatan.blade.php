@@ -152,7 +152,6 @@ body {
         <h1 class="page-title">Tambah Kegiatan Baru</h1>
         <p class="page-subtitle">Lengkapi formulir untuk mempublikasikan program kerelawanan baru.</p>
 
-        @if ($errors->any())<div role="alert" style="background:#fdeaea;color:#a02525;padding:12px 16px;border-radius:10px;margin-bottom:16px;font-size:13px">{{ $errors->first() }}</div>@endif
         <div class="form-card">
             <form method="POST" action="{{ route('pengurus.kegiatan.store') }}" enctype="multipart/form-data">
                 @csrf
@@ -297,7 +296,7 @@ function simpanProgramBaru() {
 
     var nama = input.value.trim();
     if (!nama) {
-        alert('Nama program baru wajib diisi.');
+        galatMandala('Nama program baru wajib diisi.');
         input.focus();
         return;
     }

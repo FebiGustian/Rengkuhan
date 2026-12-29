@@ -25,7 +25,7 @@
             @if ($item->Status_Verifikasi !== \App\Models\Mandala::STATUS_APPROVED)
                 <span class="label {{ $item->Status_Verifikasi === \App\Models\Mandala::STATUS_PENDING ? 'label-kuning' : 'label-merah' }}">{{ $item->Status_Verifikasi === \App\Models\Mandala::STATUS_PENDING ? 'Menunggu verifikasi' : 'Ditolak' }}</span>
             @else
-                <form method="POST" action="{{ route('pengurus.mandala.status', $item->ID_Mandala) }}" onsubmit="return confirm(@js(($item->Status_Aktif ? 'Nonaktifkan' : 'Aktifkan').' akun '.$item->Nama.'?'))">@csrf @method('PATCH')
+                <form method="POST" action="{{ route('pengurus.mandala.status', $item->ID_Mandala) }}" data-konfirmasi="{{ $item->Status_Aktif ? 'Nonaktifkan' : 'Aktifkan' }} akun {{ $item->Nama }}?" data-rincian="{{ $item->Status_Aktif ? 'Akun ini tidak bisa masuk sampai diaktifkan lagi.' : 'Akun ini bisa masuk lagi sebagai Mandala.' }}" data-iya="{{ $item->Status_Aktif ? 'Iya, nonaktifkan' : 'Iya, aktifkan' }}" @if ($item->Status_Aktif) data-bahaya @endif>@csrf @method('PATCH')
                     <button type="submit" class="sakelar {{ $item->Status_Aktif ? 'nyala' : '' }}" role="switch" aria-checked="{{ $item->Status_Aktif ? 'true' : 'false' }}" @disabled($sayaSendiri) @if ($sayaSendiri) title="Akunmu sendiri tidak dapat dinonaktifkan" @endif><i></i>{{ $item->Status_Aktif ? 'Aktif' : 'Nonaktif' }}</button>
                 </form>
             @endif

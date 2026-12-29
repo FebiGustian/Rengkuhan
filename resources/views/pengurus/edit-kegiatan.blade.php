@@ -151,7 +151,6 @@ body {
         <h1 class="page-title">Ubah Kegiatan</h1>
         <p class="page-subtitle">Perbarui rincian, jadwal, kuota, atau biaya pendaftaran kegiatan.</p>
 
-        @if ($errors->any())<div role="alert" style="background:#fdeaea;color:#a02525;padding:12px 16px;border-radius:10px;margin-bottom:16px;font-size:13px">{{ $errors->first() }}</div>@endif
         <div class="form-card">
             <form method="POST" action="{{ route('pengurus.kegiatan.update', $kegiatan->ID_Kegiatan) }}" enctype="multipart/form-data">
                 @csrf

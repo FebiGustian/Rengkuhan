@@ -90,7 +90,7 @@ class VolunteerController extends Controller
         if ($baru) {
             $daftar->push([
                 'judul' => 'Yuk, ikut kegiatan ini!',
-                'isi' => [$baru->Nama_Kegiatan, $jadwal($baru), 'Masih ada '.($baru->Kuota - $baru->pendaftaran_count).' tempat.'],
+                'isi' => [$baru->Nama_Kegiatan, $jadwal($baru), 'Sisa kuota '.($baru->Kuota - $baru->pendaftaran_count)],
                 'url' => route('volunteer.kegiatan.detail', $baru->ID_Kegiatan),
                 'tombol' => 'Lihat detail',
             ]);

@@ -36,7 +36,7 @@ function hitung() {
 }
 document.getElementById('mulai-ubah').onclick = () => { formRab.className = 'mode-ubah'; window.scrollTo(0, 0); };
 document.getElementById('tambah-baris').onclick = () => {
-    if (barisRab.children.length >= 20) { alert('Maksimal 20 kebutuhan dalam satu RAB.'); return; }
+    if (barisRab.children.length >= 20) { galatMandala('Maksimal 20 kebutuhan dalam satu RAB.'); return; }
     const tr = barisRab.lastElementChild.cloneNode(true); nomorBaris++;
     tr.querySelectorAll('[data-kolom]').forEach((el) => { el.name = `items[${nomorBaris}][${el.dataset.kolom}]`; el.value = el.dataset.kolom === 'qty' ? 1 : ''; });
     barisRab.append(tr); tr.querySelector('[data-kolom=kebutuhan]').focus(); hitung();

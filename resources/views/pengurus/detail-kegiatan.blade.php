@@ -17,7 +17,7 @@
     <div class="tiga-angka"><div><strong>{{ $kegiatan->Kuota }}</strong>Kuota</div><div><strong>{{ $kegiatan->pendaftaran->count() }}</strong>Pendaftar</div><div><strong>{{ max(0, $kegiatan->Kuota - $kegiatan->pendaftaran->count()) }}</strong>Sisa</div></div>
     <div class="kotak-ungu">Biaya pendaftaran<strong>{{ (float) $kegiatan->Biaya > 0 ? 'Rp'.number_format((float) $kegiatan->Biaya, 0, ',', '.') : 'Gratis' }}</strong></div>
     <div class="susun-tombol"><a class="btn" href="{{ route('pengurus.kegiatan.edit', $kegiatan->ID_Kegiatan) }}">Ubah Kegiatan</a><a class="btn btn-kedua" href="{{ route('pengurus.laporan.pendaftar', ['kegiatan_id' => $kegiatan->ID_Kegiatan]) }}">Buka Laporan Pendaftar</a>
-    <form method="POST" action="{{ route('pengurus.kegiatan.destroy', $kegiatan->ID_Kegiatan) }}" onsubmit="return confirm('Hapus kegiatan ini?')">@csrf @method('DELETE')<button class="btn btn-bahaya penuh-lebar">Hapus Kegiatan</button></form><a class="btn btn-kedua" href="{{ route('pengurus.kegiatan.index') }}">Kembali</a></div>
+    <form method="POST" action="{{ route('pengurus.kegiatan.destroy', $kegiatan->ID_Kegiatan) }}" data-konfirmasi="Kamu yakin mau hapus kegiatan ini?" data-rincian="Data yang sudah dihapus tidak bisa dikembalikan." data-iya="Iya, hapus" data-bahaya>@csrf @method('DELETE')<button class="btn btn-bahaya penuh-lebar">Hapus Kegiatan</button></form><a class="btn btn-kedua" href="{{ route('pengurus.kegiatan.index') }}">Kembali</a></div>
 </div></div>
 <div class="card"><h2>Pendaftar ({{ $kegiatan->pendaftaran->count() }})</h2>
     <div class="table-wrap"><table class="data"><thead><tr><th>Nama</th><th>Telepon</th><th>Tanggal Daftar</th><th>Pembayaran</th><th>Aksi</th></tr></thead><tbody>

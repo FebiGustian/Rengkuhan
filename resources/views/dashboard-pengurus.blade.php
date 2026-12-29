@@ -540,11 +540,11 @@ tr:hover td {
                                     <td>{{ $mandalaRequest->No_Telpon ?? '-' }}</td>
                                     <td>
                                         <div class="verification-actions">
-                                            <form method="POST" action="{{ route('pengurus.mandala-registration.approve', $mandalaRequest->ID_Mandala) }}" onsubmit="return confirm('Verifikasi permohonan Mandala ini?');">
+                                            <form method="POST" action="{{ route('pengurus.mandala-registration.approve', $mandalaRequest->ID_Mandala) }}" data-konfirmasi="Setujui permohonan Mandala ini?" data-rincian="Akun ini akan bisa masuk sebagai Mandala." data-iya="Iya, setujui">
                                                 @csrf
                                                 <button type="submit" class="verification-approve">Setujui</button>
                                             </form>
-                                            <form method="POST" action="{{ route('pengurus.mandala-registration.reject', $mandalaRequest->ID_Mandala) }}" onsubmit="return confirm('Tolak permohonan Mandala ini?');">
+                                            <form method="POST" action="{{ route('pengurus.mandala-registration.reject', $mandalaRequest->ID_Mandala) }}" data-konfirmasi="Tolak permohonan Mandala ini?" data-rincian="Akun ini tidak akan bisa masuk sebagai Mandala." data-iya="Iya, tolak" data-bahaya>
                                                 @csrf
                                                 <button type="submit" class="verification-reject">Tolak</button>
                                             </form>
@@ -682,7 +682,7 @@ tr:hover td {
 
                         <div class="coming-meta">
                             {{ $kegiatanAkanDatang->pendaftaran_count }} / {{ $kegiatanAkanDatang->Kuota }} pendaftar • 
-                            {{ max(0, $kegiatanAkanDatang->Kuota - $kegiatanAkanDatang->pendaftaran_count) }} tempat tersisa
+                            Sisa kuota {{ max(0, $kegiatanAkanDatang->Kuota - $kegiatanAkanDatang->pendaftaran_count) }}
                         </div>
 
                         <a href="{{ route('pengurus.kegiatan.index') }}" style="font-size: 12px; font-weight: 600; color: #5d4692; text-decoration: none;">

@@ -11,11 +11,11 @@
             <span>Dashboard</span>
         </a>
         <a href="{{ route('volunteer.kegiatan') }}" class="{{ $activeMenu === 'kegiatan' ? 'active' : '' }}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
             <span>Kegiatan</span>
         </a>
         <a href="{{ route('volunteer.pembayaran') }}" class="{{ $activeMenu === 'pembayaran' ? 'active' : '' }}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M2 9h20M15 13h3v3h-3z"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M2 10h20"></path></svg>
             <span>Pembayaran</span>
         </a>
         <a href="{{ route('volunteer.riwayat') }}" class="{{ $activeMenu === 'riwayat' ? 'active' : '' }}">
