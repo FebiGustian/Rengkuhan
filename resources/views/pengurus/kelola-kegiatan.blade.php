@@ -39,7 +39,7 @@
                 <td><div class="aksi">
                     <a class="btn btn-kedua btn-kecil" href="{{ route('pengurus.kegiatan.show', $keg->ID_Kegiatan) }}">Detail</a>
                     <a class="btn btn-kedua btn-kecil" href="{{ route('pengurus.kegiatan.edit', $keg->ID_Kegiatan) }}">Ubah</a>
-                    <form method="POST" action="{{ route('pengurus.kegiatan.destroy', $keg->ID_Kegiatan) }}" onsubmit="return confirm('Hapus kegiatan ini?');">@csrf @method('DELETE')<button class="btn btn-bahaya btn-kecil" type="submit">Hapus</button></form>
+                    <form method="POST" action="{{ route('pengurus.kegiatan.destroy', $keg->ID_Kegiatan) }}" data-konfirmasi="Kamu yakin mau hapus kegiatan ini?" data-rincian="Data yang sudah dihapus tidak bisa dikembalikan." data-iya="Iya, hapus" data-bahaya>@csrf @method('DELETE')<button class="btn btn-bahaya btn-kecil" type="submit">Hapus</button></form>
                 </div></td>
             </tr>
         @empty

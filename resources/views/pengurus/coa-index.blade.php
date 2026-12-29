@@ -9,7 +9,7 @@
 .daftar-klasifikasi li { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:32px; border-bottom:1px solid #f0ecf7; }
 .daftar-klasifikasi form { margin:0; }
 .tautan-hapus { border:0; background:none; color:#c02b2b; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
-@media (max-width:1000px) { .dua-kolom { grid-template-columns:1fr; } }
+@media (max-width:1000px) { .dua-kolom { grid-template-columns:minmax(0,1fr); } }
 @endsection
 @section('isi')
 <h1 class="page-title">Bagan Akun (COA)</h1>
@@ -25,7 +25,7 @@
                     <td>{{ $akun->Nama_Akun }} @if ($akun->Peran)<br><span class="label label-abu">Jurnal pembayaran volunteer</span>@endif</td>
                     <td>{{ $akun->klasifikasi?->Nomor }} {{ $akun->klasifikasi?->Nama }}</td>
                     <td><div class="aksi"><a class="btn btn-kedua btn-kecil" href="{{ route('pengurus.coa.index', ['edit' => $akun->ID_Akun]) }}#form-akun">Ubah</a>
-                        <form method="POST" action="{{ route('pengurus.coa.destroy', $akun->ID_Akun) }}" onsubmit="return confirm('Hapus akun ini?')">@csrf @method('DELETE')<button class="btn btn-bahaya btn-kecil">Hapus</button></form></div></td></tr>
+                        <form method="POST" action="{{ route('pengurus.coa.destroy', $akun->ID_Akun) }}" data-konfirmasi="Kamu yakin mau hapus akun ini?" data-rincian="Data yang sudah dihapus tidak bisa dikembalikan." data-iya="Iya, hapus" data-bahaya>@csrf @method('DELETE')<button class="btn btn-bahaya btn-kecil">Hapus</button></form></div></td></tr>
             @empty<tr><td colspan="4" class="bantuan">Belum ada akun {{ mb_strtolower($jenis) }}.</td></tr>@endforelse
         @endforeach
         </tbody>
@@ -52,7 +52,7 @@
                 @if ($errors->klasifikasi->any())<span class="field-error">{{ $errors->klasifikasi->first() }}</span>@endif
                 <button class="btn">Simpan Klasifikasi</button>
             </form>
-            <ul class="daftar-klasifikasi">@foreach ($klasifikasiList as $k)<li><span><strong>{{ $k->Nomor }}</strong> {{ $k->Nama }}</span>@if ($k->akun->isEmpty())<form method="POST" action="{{ route('pengurus.coa.klasifikasi.destroy', $k->ID_Klasifikasi) }}" onsubmit="return confirm('Hapus klasifikasi ini?')">@csrf @method('DELETE')<button class="tautan-hapus">Hapus</button></form>@else<span class="bantuan">{{ $k->akun->count() }} akun</span>@endif</li>@endforeach</ul>
+            <ul class="daftar-klasifikasi">@foreach ($klasifikasiList as $k)<li><span><strong>{{ $k->Nomor }}</strong> {{ $k->Nama }}</span>@if ($k->akun->isEmpty())<form method="POST" action="{{ route('pengurus.coa.klasifikasi.destroy', $k->ID_Klasifikasi) }}" data-konfirmasi="Kamu yakin mau hapus klasifikasi ini?" data-rincian="Data yang sudah dihapus tidak bisa dikembalikan." data-iya="Iya, hapus" data-bahaya>@csrf @method('DELETE')<button class="tautan-hapus">Hapus</button></form>@else<span class="bantuan">{{ $k->akun->count() }} akun</span>@endif</li>@endforeach</ul>
         </div>
     </div>
 </div>

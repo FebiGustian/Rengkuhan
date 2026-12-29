@@ -10,10 +10,10 @@
     <div class="aksi-form">
     @if ($transaksi->isDraf())
         <a class="btn btn-kedua" href="{{ route('pengurus.transaksi-lain.edit', $transaksi->ID_Transaksi_Lain) }}">Ubah</a>
-        <form method="POST" action="{{ route('pengurus.transaksi-lain.destroy', $transaksi->ID_Transaksi_Lain) }}" onsubmit="return confirm('Hapus draf transaksi ini?')">@csrf @method('DELETE')<button class="btn btn-bahaya">Hapus</button></form>
-        <form method="POST" action="{{ route('pengurus.transaksi-lain.unggah', $transaksi->ID_Transaksi_Lain) }}" onsubmit="return confirm('Unggah transaksi ini ke Jurnal Umum? Setelah terunggah, transaksi tidak dapat diubah.')">@csrf @method('PATCH')<button class="btn">Unggah</button></form>
+        <form method="POST" action="{{ route('pengurus.transaksi-lain.destroy', $transaksi->ID_Transaksi_Lain) }}" data-konfirmasi="Kamu yakin mau hapus draf ini?" data-rincian="Data yang sudah dihapus tidak bisa dikembalikan." data-iya="Iya, hapus" data-bahaya>@csrf @method('DELETE')<button class="btn btn-bahaya">Hapus</button></form>
+        <form method="POST" action="{{ route('pengurus.transaksi-lain.unggah', $transaksi->ID_Transaksi_Lain) }}" data-konfirmasi="Unggah ke Jurnal Umum?" data-rincian="Setelah terunggah, transaksi tidak bisa diubah." data-iya="Iya, unggah">@csrf @method('PATCH')<button class="btn">Unggah</button></form>
     @else
-        <form method="POST" action="{{ route('pengurus.transaksi-lain.koreksi', $transaksi->ID_Transaksi_Lain) }}" onsubmit="return confirm('Buat draf koreksi untuk transaksi ini?')">@csrf<button class="btn btn-kedua">Buat Koreksi</button></form>
+        <form method="POST" action="{{ route('pengurus.transaksi-lain.koreksi', $transaksi->ID_Transaksi_Lain) }}" data-konfirmasi="Buat koreksi transaksi ini?" data-rincian="Sistem membuat draf baru dengan akun debet dan kredit yang dibalik." data-iya="Iya, buat">@csrf<button class="btn btn-kedua">Buat Koreksi</button></form>
     @endif
     </div></div>
 @if ($transaksi->isDraf() && ! $transaksi->siapDiunggah())<div class="pesan pesan-info">Transaksi ini belum lengkap. Isi nominal, akun debet, akun kredit, dan bukti nota sebelum mengunggah.</div>@endif

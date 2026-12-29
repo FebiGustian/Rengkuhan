@@ -17,6 +17,7 @@ input, select, textarea { font-family:Nunito, 'Segoe UI', sans-serif !important;
 .sidebar .brand-label { margin:8px 0 6px !important; font:500 10px Poppins, sans-serif !important; letter-spacing:.3px !important; }
 .sidebar .menu { gap:0 !important; margin-top:6px !important; }
 .sidebar .menu > a, .sidebar .menu .menu-keluar, .sidebar .volunteer-menu-button { min-height:46px !important; padding:11px 24px 11px 34px !important; border-radius:0 !important; color:#5c4b99 !important; font:500 14px Poppins, sans-serif !important; gap:14px !important; }
+.sidebar .menu > a svg, .sidebar .menu .menu-keluar svg { width:20px !important; height:20px !important; flex:0 0 20px !important; fill:none !important; stroke:currentColor !important; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .sidebar .menu > a:hover, .sidebar .menu .menu-keluar:hover, .sidebar .volunteer-menu-button:hover { background:#cfc6ef !important; color:#463681 !important; }
 .sidebar .menu > a.active, .sidebar .volunteer-menu-button.active { background:#5c4b99 !important; color:#fff !important; }
 .sidebar .volunteer-submenu { padding:4px 18px 4px 50px !important; } .sidebar .volunteer-submenu a { font-family:Poppins, sans-serif !important; font-weight:500 !important; }
@@ -46,6 +47,6 @@ select { -webkit-appearance:none !important; appearance:none !important; min-hei
 .baris-tombol { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; } .baris-tombol .btn { min-width:110px; } .baris-tombol form { margin:0; }
 .angka-putih { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:14px; margin-bottom:18px; } .angka-putih div { padding:16px 18px; border-radius:12px; background:#fff; color:#706987; font-size:12.5px; } .angka-putih strong { display:block; margin-top:8px; color:#5c4b99; font:700 20px Poppins, sans-serif; }
 @media (max-width:1000px) { .dua-panel { grid-template-columns:1fr; } }
-@media (max-width:900px) { .content { padding:20px 16px 36px; } .sidebar { padding-bottom:14px !important; } .sidebar .sidebar-awan { display:none; } }
+@media (max-width:900px) { .filter-group, .filter-input, .filter-select { width:100% !important; min-width:0 !important; } .content { padding:20px 16px 36px; } .sidebar { padding-bottom:14px !important; } .sidebar .sidebar-awan { display:none; } }
 @media (max-width:860px) { .volunteer-sidebar { width:100% !important; } .volunteer-sidebar .menu > a, .volunteer-sidebar .menu .menu-keluar, .volunteer-sidebar .volunteer-menu-button { min-height:42px !important; padding:10px 14px !important; border-radius:10px !important; } .volunteer-sidebar .menu { padding:0 14px; } .volunteer-sidebar .volunteer-submenu { padding:8px !important; } }
 </style>

@@ -39,4 +39,5 @@
         </div>
     </details>
     @include('partials.account-profile-menu', ['role' => $headerRole, 'name' => $headerName, 'profile' => $headerProfile ?? null, 'photoOnlyAvatar' => $photoOnlyAvatar ?? false])
+    @if ($headerRole === 'mandala')@include('partials.pesan-mandala')@endif
 </div>

@@ -30,7 +30,7 @@
             <td><span class="label {{ $t->isDraf() ? 'label-kuning' : 'label-hijau' }}">{{ ucfirst($t->Status) }}</span></td>
             <td><div class="aksi"><a class="btn btn-kedua btn-kecil" href="{{ route('pengurus.transaksi-lain.show', $t->ID_Transaksi_Lain) }}">Detail</a>
             @if ($t->isDraf())<a class="btn btn-kedua btn-kecil" href="{{ route('pengurus.transaksi-lain.edit', $t->ID_Transaksi_Lain) }}">Ubah</a>
-                <form method="POST" action="{{ route('pengurus.transaksi-lain.destroy', $t->ID_Transaksi_Lain) }}" onsubmit="return confirm('Hapus draf transaksi ini?')">@csrf @method('DELETE')<button class="btn btn-bahaya btn-kecil">Hapus</button></form>@endif</div></td></tr>
+                <form method="POST" action="{{ route('pengurus.transaksi-lain.destroy', $t->ID_Transaksi_Lain) }}" data-konfirmasi="Kamu yakin mau hapus draf ini?" data-rincian="Data yang sudah dihapus tidak bisa dikembalikan." data-iya="Iya, hapus" data-bahaya>@csrf @method('DELETE')<button class="btn btn-bahaya btn-kecil">Hapus</button></form>@endif</div></td></tr>
     @empty<tr><td colspan="6" class="kosong">Belum ada transaksi yang cocok dengan filter ini.</td></tr>@endforelse
     </tbody></table></div>{{ $transaksiList->links() }}
 </div>

@@ -113,7 +113,7 @@ th {
 
 <div class="header">
     <h1>Komunitas Ranah Rengkuh</h1>
-    <p>Laporan Resmi Pendaftaran Relawan & Volunteer Kegiatan Sosial</p>
+    <p>Laporan Resmi Pendaftaran Volunteer Kegiatan Sosial</p>
 </div>
 
 <div class="meta-box">

@@ -67,8 +67,6 @@ table.data { width:100%; border-collapse:collapse; font-size:13px; }
     <header class="topbar"><span>Manajemen / @yield('remah')</span>@include('partials.account-header-actions', ['role' => 'mandala'])</header>
     <section class="content">
         @if (session('success'))<div class="pesan pesan-sukses" role="status">{{ session('success') }}</div>@endif
-        @if (session('error'))<div class="pesan pesan-galat" role="alert">{{ session('error') }}</div>@endif
-        @if ($errors->any())<div class="pesan pesan-galat" role="alert">{{ $errors->first() }}</div>@endif
         @yield('isi')
     </section>
 </main>

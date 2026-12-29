@@ -299,12 +299,6 @@ body {
             </div>
         @endif
 
-        @if($errors->any())
-            <div class="alert-error">
-                ⚠ {{ $errors->first() }}
-            </div>
-        @endif
-
         <div class="profile-card">
             <form method="POST" action="{{ route('pengurus.profil.update') }}" enctype="multipart/form-data">
                 @csrf
