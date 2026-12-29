@@ -9,7 +9,7 @@
 .daftar-klasifikasi li { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:32px; border-bottom:1px solid #f0ecf7; }
 .daftar-klasifikasi form { margin:0; }
 .tautan-hapus { border:0; background:none; color:#c02b2b; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
-@media (max-width:1000px) { .dua-kolom { grid-template-columns:1fr; } }
+@media (max-width:1000px) { .dua-kolom { grid-template-columns:minmax(0,1fr); } }
 @endsection
 @section('isi')
 <h1 class="page-title">Bagan Akun (COA)</h1>

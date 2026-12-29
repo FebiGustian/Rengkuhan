@@ -190,7 +190,7 @@ body {
                     </div>
 
                     <div class="form-group">
-                        <label>Kuota Relawan</label>
+                        <label>Kuota Volunteer</label>
                         <input type="number" name="kuota" class="form-input" min="1" max="1000" value="{{ old('kuota', $kegiatan->Kuota) }}" required>
                     </div>
 

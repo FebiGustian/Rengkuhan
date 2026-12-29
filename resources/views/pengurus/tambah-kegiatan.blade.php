@@ -201,7 +201,7 @@ body {
                     </div>
 
                     <div class="form-group">
-                        <label for="kuota">Kuota Relawan <span class="required-indicator" aria-hidden="true">*</span></label>
+                        <label for="kuota">Kuota Volunteer <span class="required-indicator" aria-hidden="true">*</span></label>
                         <input id="kuota" type="number" name="kuota" class="form-input" min="1" max="1000" placeholder="20" value="{{ old('kuota') }}" required>
                     </div>
 
